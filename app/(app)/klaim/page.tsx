@@ -1,0 +1,82 @@
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { connection } from "next/server";
+import SignOutButton from "@/components/sign-out-button";
+import { createClient } from "@/lib/supabase/server";
+import KlaimForm from "./klaim-form";
+
+export const metadata: Metadata = { title: "Akses" };
+export const instant = false;
+
+export default async function KlaimPage() {
+  await connection();
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) redirect("/login");
+
+  const { data: profil, error } = await supabase
+    .from("profiles")
+    .select("is_premium")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (error) throw new Error("Gagal memuat status akses.");
+
+  const premium = Boolean(profil?.is_premium);
+
+  return (
+    <div>
+      <header className="rounded-b-[32px] bg-primary-dark px-5 pb-8 pt-6 text-white">
+        <p className="text-[13px] text-muted-on-dark">Akun</p>
+        <h1 className="mt-1 text-[26px] font-extrabold tracking-[-0.02em]">
+          Akses
+        </h1>
+      </header>
+
+      <div className="space-y-4 px-5 pt-4 md:grid md:grid-cols-2 md:items-start md:gap-4 md:space-y-0">
+        <section className="rounded-card bg-card p-5 shadow-card md:col-span-2">
+          <p className="text-[12px] text-muted">Masuk sebagai</p>
+          <div className="mt-1 flex items-start justify-between gap-3">
+            <p className="min-w-0 truncate text-[15px] font-semibold">
+              {user.email}
+            </p>
+            <span
+              className={`shrink-0 rounded-full px-2.5 py-1 text-[12px] font-semibold ${
+                premium ? "bg-amber-soft text-ink" : "bg-missed text-muted"
+              }`}
+            >
+              {premium ? "Premium" : "Gratis"}
+            </span>
+          </div>
+          <div className="mt-4">
+            <SignOutButton />
+          </div>
+        </section>
+
+        {premium ? (
+          <section className="rounded-card bg-primary-dark p-5 text-white">
+            <h2 className="text-[16px] font-extrabold">
+              Akses Premium aktif
+            </h2>
+            <p className="mt-1 text-[13px] text-muted-on-dark">
+              Kode pembelian sudah terhubung ke akun ini.
+            </p>
+          </section>
+        ) : (
+          <KlaimForm emailAwal={user.email ?? ""} />
+        )}
+
+        <section className="rounded-card bg-card p-5 shadow-card">
+          <h2 className="text-[15px] font-extrabold">Cara klaim</h2>
+          <p className="mt-1 text-[13px] text-muted">
+            Masukkan kode pesanan dan email yang dipakai saat checkout di
+            Lynk.id. Satu kode hanya bisa dipakai satu akun.
+          </p>
+        </section>
+      </div>
+    </div>
+  );
+}

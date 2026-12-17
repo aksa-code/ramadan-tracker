@@ -1,0 +1,555 @@
+"use client";
+
+import { useRef, useState } from "react";
+import {
+  SHOLAT,
+  adaAktivitas,
+  jumlahSelesai,
+  jumlahSholat,
+  type CatatanHarian,
+  type KunciSholat,
+} from "@/lib/ibadah";
+import { simpanHariIni, simpanPengaturan } from "./actions";
+import { KEBIASAAN, type KunciKebiasaan, type PengaturanPremium } from "@/lib/ibadah";
+
+type StatusSimpan = "idle" | "saving" | "saved" | "error";
+
+type Props = {
+  awal: CatatanHarian;
+  hariRamadan: number | null;
+  label: { hari: string; angka: number; bulan: string };
+  streakSebelum: number;
+  puasaAwal: number;
+  dalamRamadan: boolean;
+  premium: boolean;
+  pengaturan: PengaturanPremium | null;
+  kebiasaanAwal: KunciKebiasaan[];
+  totalTilawahAwal: number;
+};
+
+const TOTAL_IBADAH = 7;
+
+export default function HariIni({
+  awal,
+  hariRamadan,
+  label,
+  streakSebelum,
+  puasaAwal,
+  dalamRamadan,
+  premium,
+  pengaturan,
+  kebiasaanAwal,
+  totalTilawahAwal,
+}: Props) {
+  const [catatan, setCatatan] = useState(awal);
+  const [status, setStatus] = useState<StatusSimpan>("idle");
+  const [kebiasaan, setKebiasaan] = useState<KunciKebiasaan[]>(kebiasaanAwal);
+  const [target, setTarget] = useState(pengaturan?.khatam_target_date ?? "");
+  const [totalTarget, setTotalTarget] = useState(pengaturan?.khatam_total_pages ?? 604);
+  const [tampilAtur, setTampilAtur] = useState(false);
+
+  const catatanRef = useRef(catatan);
+  const urutan = useRef(0);
+  const antrean = useRef<Promise<void>>(Promise.resolve());
+  const timerCatatan = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const sholat = jumlahSholat(catatan);
+  const selesai = jumlahSelesai(catatan);
+  const streak = adaAktivitas(catatan) ? streakSebelum + 1 : streakSebelum;
+  const puasaTercatat = Math.min(
+    30,
+    Math.max(
+      0,
+      puasaAwal +
+        (dalamRamadan && catatan.fasting !== awal.fasting
+          ? catatan.fasting
+            ? 1
+            : -1
+          : 0)
+    )
+  );
+  const lynkUrl = process.env.NEXT_PUBLIC_LYNK_URL?.trim() || "";
+  const totalTilawah = totalTilawahAwal - awal.tilawah_pages + catatan.tilawah_pages;
+  const sisaKhatam = Math.max(0, totalTarget - totalTilawah);
+  const hariSisa = target ? Math.max(1, Math.floor((Date.parse(target) - Date.parse(new Date().toISOString().slice(0,10))) / 86400000) + 1) : 1;
+  const perHari = sisaKhatam === 0 ? 0 : Math.ceil(sisaKhatam / hariSisa);
+
+  function toggleKebiasaan(k: KunciKebiasaan) {
+    const berikut = { ...catatanRef.current, extras: { ...catatanRef.current.extras, [k]: !catatanRef.current.extras[k] } };
+    terapkan(berikut);
+    simpanSekarang(berikut);
+  }
+
+  async function ubahKebiasaanAktif(k: KunciKebiasaan) {
+    const ada = kebiasaan.includes(k);
+    const next = ada ? kebiasaan.filter((x) => x !== k) : [...kebiasaan, k];
+    setKebiasaan(next);
+    await simpanPengaturan({ khatam_target_date: target, khatam_total_pages: totalTarget, kebiasaan: next });
+  }
+
+  async function simpanTarget() {
+    await simpanPengaturan({ khatam_target_date: target, khatam_total_pages: totalTarget, kebiasaan });
+    setTampilAtur(false);
+  }
+
+  function terapkan(berikut: CatatanHarian) {
+    catatanRef.current = berikut;
+    setCatatan(berikut);
+  }
+
+  function simpan(berikut: CatatanHarian) {
+    const id = ++urutan.current;
+    setStatus("saving");
+
+    antrean.current = antrean.current
+      .then(async () => {
+        const hasil = await simpanHariIni(berikut);
+        if (id !== urutan.current) return;
+        if (hasil.ok) {
+          setStatus("saved");
+        } else {
+          setStatus("error");
+        }
+      })
+      .catch(() => {
+        if (id !== urutan.current) return;
+        setStatus("error");
+      });
+  }
+
+  function simpanSekarang(berikut: CatatanHarian) {
+    if (timerCatatan.current) {
+      clearTimeout(timerCatatan.current);
+      timerCatatan.current = null;
+    }
+    simpan(berikut);
+  }
+
+  function cobaLagi() {
+    simpanSekarang(catatanRef.current);
+  }
+
+  function ubahCatatan(nilai: string) {
+    const berikut = { ...catatanRef.current, note: nilai };
+    terapkan(berikut);
+
+    if (timerCatatan.current) clearTimeout(timerCatatan.current);
+    timerCatatan.current = setTimeout(() => {
+      timerCatatan.current = null;
+      simpan(catatanRef.current);
+    }, 600);
+  }
+
+  function simpanCatatanSekarang() {
+    if (!timerCatatan.current) return;
+    clearTimeout(timerCatatan.current);
+    timerCatatan.current = null;
+    simpan(catatanRef.current);
+  }
+
+  function toggleSholat(kunci: KunciSholat) {
+    const berikut: CatatanHarian = {
+      ...catatanRef.current,
+      prayers: {
+        ...catatanRef.current.prayers,
+        [kunci]: !catatanRef.current.prayers[kunci],
+      },
+    };
+    terapkan(berikut);
+    simpanSekarang(berikut);
+  }
+
+  function togglePuasa() {
+    const berikut = {
+      ...catatanRef.current,
+      fasting: !catatanRef.current.fasting,
+    };
+    terapkan(berikut);
+    simpanSekarang(berikut);
+  }
+
+  function ubahTilawah(selisih: number) {
+    const halaman = Math.min(
+      9999,
+      Math.max(0, catatanRef.current.tilawah_pages + selisih)
+    );
+    if (halaman === catatanRef.current.tilawah_pages) return;
+
+    const berikut = { ...catatanRef.current, tilawah_pages: halaman };
+    terapkan(berikut);
+    simpanSekarang(berikut);
+  }
+
+  return (
+    <div>
+      <header className="rounded-b-[32px] bg-primary-dark px-5 pb-6 pt-6 text-white">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[13px] text-muted-on-dark">Assalamualaikum</p>
+            <h1 className="mt-1 text-[22px] font-extrabold leading-tight tracking-[-0.02em]">
+              {hariRamadan
+                ? `Hari ke-${hariRamadan} Ramadan`
+                : "Tracker Ibadah"}
+            </h1>
+            <p className="mt-1 text-[13px] text-muted-on-dark">
+              {label.hari}, {label.angka} {label.bulan}
+            </p>
+            <p aria-live="polite" className="mt-2 min-h-5 text-[12px] text-muted-on-dark">
+              {status === "saving" ? "Menyimpan..." : status === "saved" ? "Tersimpan" : status === "error" ? (
+                <>
+                  <span>Gagal menyimpan. </span>
+                  <button type="button" onClick={cobaLagi} className="font-semibold underline decoration-white/40 underline-offset-2">Coba lagi</button>
+                </>
+              ) : ""}
+            </p>
+          </div>
+          <div
+            role="img"
+            aria-label={`${streak} hari berturut-turut`}
+            className="flex shrink-0 flex-col items-center rounded-full bg-amber px-3 py-2 text-ink"
+          >
+            <span
+              aria-hidden="true"
+              className="text-[16px] font-extrabold leading-none tabular-nums"
+            >
+              {streak}
+            </span>
+            <span
+              aria-hidden="true"
+              className="mt-0.5 text-[10px] font-semibold leading-none"
+            >
+              beruntun
+            </span>
+          </div>
+        </div>
+
+        <div
+          role="img"
+          aria-label={`${selesai} dari ${TOTAL_IBADAH} ibadah selesai`}
+          className="relative mx-auto mt-5 w-full max-w-[220px]"
+        >
+          <svg viewBox="0 0 160 96" aria-hidden="true" className="w-full">
+            <path
+              d="M 18 80 A 62 62 0 0 1 142 80"
+              fill="none"
+              stroke="var(--color-arc-track)"
+              strokeWidth="10"
+              strokeLinecap="round"
+              pathLength={100}
+            />
+            {selesai > 0 && (
+              <path
+                d="M 18 80 A 62 62 0 0 1 142 80"
+                fill="none"
+                stroke="var(--color-amber)"
+                strokeWidth="10"
+                strokeLinecap="round"
+                pathLength={100}
+                strokeDasharray={`${(selesai / TOTAL_IBADAH) * 100} 100`}
+                style={{ transition: "stroke-dasharray 300ms ease" }}
+              />
+            )}
+          </svg>
+          <div className="absolute inset-x-0 bottom-1 text-center">
+            <p className="text-[28px] font-extrabold leading-none tabular-nums">
+              {selesai}
+              <span className="text-[16px] font-bold text-muted-on-dark">
+                /{TOTAL_IBADAH}
+              </span>
+            </p>
+            <p className="mt-1 text-[11px] text-muted-on-dark">
+              ibadah selesai
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-4 grid grid-cols-2 gap-3 border-t border-white/15 pt-4">
+          <div>
+            <p className="text-[11px] text-muted-on-dark">Sholat</p>
+            <p className="mt-0.5 text-[18px] font-extrabold tabular-nums">
+              {sholat}
+              <span className="text-[13px] font-semibold text-muted-on-dark">
+                /5
+              </span>
+            </p>
+          </div>
+          <div>
+            <p className="text-[11px] text-muted-on-dark">Tilawah</p>
+            <p className="mt-0.5 text-[18px] font-extrabold tabular-nums">
+              {catatan.tilawah_pages}
+              <span className="text-[13px] font-semibold text-muted-on-dark">
+                {" "}
+                halaman
+              </span>
+            </p>
+          </div>
+        </div>
+      </header>
+
+      <div className="space-y-4 px-5 pt-4 md:grid md:grid-cols-2 md:items-start md:gap-4 md:space-y-0">
+        <section className="rounded-card bg-card p-5 shadow-card">
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <h2 className="text-[16px] font-extrabold">Puasa</h2>
+              <p className="mt-1 text-[12px] text-muted">
+                {catatan.fasting ? "Sudah dicatat" : "Belum dicatat"}
+              </p>
+              <p className="mt-0.5 text-[12px] text-muted">
+                {puasaTercatat}/30 hari Ramadan
+              </p>
+            </div>
+            <button
+              type="button"
+              aria-pressed={catatan.fasting}
+              aria-label={
+                catatan.fasting
+                  ? "Batalkan tanda puasa hari ini"
+                  : "Tandai puasa hari ini"
+              }
+              onClick={togglePuasa}
+              className={`flex size-11 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
+                catatan.fasting
+                  ? "border-primary bg-primary text-white"
+                  : "border-control bg-card text-transparent hover:border-primary"
+              }`}
+            >
+              <CheckIcon className="size-5" />
+            </button>
+          </div>
+          <div
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={30}
+            aria-valuenow={puasaTercatat}
+            aria-label="Progres puasa Ramadan"
+            className="mt-4 h-2 overflow-hidden rounded-full bg-line"
+          >
+            <div
+              className="h-full rounded-full bg-primary transition-[width] duration-300"
+              style={{ width: `${(puasaTercatat / 30) * 100}%` }}
+            />
+          </div>
+        </section>
+
+        <section className="rounded-card bg-card p-5 shadow-card">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="text-[16px] font-extrabold">Sholat</h2>
+            <p className="text-[12px] font-semibold tabular-nums text-muted">
+              {sholat}/5
+            </p>
+          </div>
+
+          <ol className="mt-2">
+            {SHOLAT.map(({ kunci, nama }) => {
+              const sudah = catatan.prayers[kunci];
+
+              return (
+                <li key={kunci} className="flex items-stretch gap-3">
+                  <span
+                    aria-hidden="true"
+                    className="relative flex w-3 shrink-0 justify-center"
+                  >
+                    <span className="absolute inset-y-0 border-l border-dashed border-dash" />
+                    <span
+                      className={`relative mt-4 size-3 rounded-full ${
+                        sudah
+                          ? "bg-amber ring-4 ring-amber-soft"
+                          : "border border-dash bg-card"
+                      }`}
+                    />
+                  </span>
+                  <button
+                    type="button"
+                    aria-pressed={sudah}
+                    onClick={() => toggleSholat(kunci)}
+                    className="flex min-h-[50px] flex-1 items-center justify-between gap-3 rounded-row px-2 text-left transition-colors hover:bg-bg"
+                  >
+                    <span className="min-w-0">
+                      <span className="block text-[15px] font-semibold">
+                        {nama}
+                      </span>
+                      <span className="block text-[12px] text-muted">
+                        {sudah ? "Sudah dicatat" : "Belum dicatat"}
+                      </span>
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className={`flex size-7 shrink-0 items-center justify-center rounded-full ${
+                        sudah
+                          ? "bg-primary text-white"
+                          : "border border-control text-transparent"
+                      }`}
+                    >
+                      <CheckIcon className="size-4" />
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+
+        <section className="rounded-card bg-card p-5 shadow-card">
+          <div className="flex items-center justify-between gap-4">
+            <div className="min-w-0">
+              <h2 className="text-[16px] font-extrabold">Tilawah</h2>
+              <p className="mt-1 text-[12px] text-muted">Halaman hari ini</p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => ubahTilawah(-1)}
+                disabled={catatan.tilawah_pages <= 0}
+                aria-label="Kurangi halaman tilawah"
+                className="flex size-11 items-center justify-center rounded-full border border-primary text-[22px] font-semibold text-primary transition-colors enabled:hover:bg-partial disabled:border-control disabled:text-control"
+              >
+                −
+              </button>
+              <span className="min-w-8 text-center text-[22px] font-extrabold tabular-nums">
+                {catatan.tilawah_pages}
+              </span>
+              <button
+                type="button"
+                onClick={() => ubahTilawah(1)}
+                disabled={catatan.tilawah_pages >= 9999}
+                aria-label="Tambah halaman tilawah"
+                className="flex size-11 items-center justify-center rounded-full border border-primary text-[22px] font-semibold text-primary transition-colors enabled:hover:bg-partial disabled:border-control disabled:text-control"
+              >
+                +
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section className="rounded-card bg-card p-5 shadow-card">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="text-[16px] font-extrabold">Target khatam</h2>
+            {!premium && <span className="text-[12px] font-semibold text-muted">Premium</span>}
+          </div>
+          {premium && pengaturan ? (
+            <div className="mt-3">
+              <p className="text-[13px] text-muted">Terkumpul <span className="font-semibold text-ink">{totalTilawah}</span> / {totalTarget} halaman</p>
+              <p className="mt-1 text-[15px] font-extrabold text-ink">Perlu {perHari} halaman/hari</p>
+              <p className="mt-1 text-[12px] text-muted">Sisa {sisaKhatam} halaman ? target {target || "-"}</p>
+              <button type="button" onClick={() => setTampilAtur((v) => !v)} className="mt-3 text-[13px] font-semibold text-primary underline decoration-primary/30 underline-offset-4">
+                {tampilAtur ? "Tutup" : "Atur target"}
+              </button>
+              {tampilAtur && (
+                <div className="mt-3 space-y-3">
+                  <div>
+                    <label htmlFor="target-tgl" className="text-[13px] font-semibold text-muted">Tanggal target</label>
+                    <input id="target-tgl" type="date" value={target} onChange={(e) => setTarget(e.target.value)} className="mt-2 min-h-12 w-full rounded-row border border-control bg-card px-3 text-[16px] text-ink" />
+                  </div>
+                  <div>
+                    <label htmlFor="target-hal" className="text-[13px] font-semibold text-muted">Total halaman</label>
+                    <input id="target-hal" type="number" min={1} max={2000} value={totalTarget} onChange={(e) => setTotalTarget(Number(e.target.value))} className="mt-2 min-h-12 w-full rounded-row border border-control bg-card px-3 text-[16px] text-ink" />
+                  </div>
+                  <button type="button" onClick={simpanTarget} className="inline-flex min-h-12 items-center justify-center rounded-full bg-primary px-5 text-[15px] font-bold text-white">Simpan target</button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="mt-2">
+              <p className="text-[13px] text-muted">Tetapkan target khatam dan lihat berapa halaman per hari yang kamu butuhkan.</p>
+              {lynkUrl && <a href={lynkUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-12 items-center justify-center rounded-full bg-primary px-5 text-[15px] font-bold text-white">Buka Premium</a>}
+            </div>
+          )}
+        </section>
+
+        <section className="rounded-card bg-card p-5 shadow-card">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="text-[16px] font-extrabold">Kebiasaan tambahan</h2>
+            {!premium && <span className="text-[12px] font-semibold text-muted">Premium</span>}
+          </div>
+          {premium ? (
+            <div className="mt-3">
+              <p className="text-[12px] text-muted">Pilih kebiasaan yang ingin dicatat.</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {KEBIASAAN.map((k) => {
+                  const aktif = kebiasaan.includes(k.kunci);
+                  return (
+                    <button key={k.kunci} type="button" aria-pressed={aktif} onClick={() => ubahKebiasaanAktif(k.kunci)}
+                      className={`min-h-10 rounded-full border px-3 text-[13px] font-semibold transition-colors ${aktif ? "border-primary bg-partial text-[#0b3b24]" : "border-control bg-card text-muted"}`}>
+                      {k.nama}
+                    </button>
+                  );
+                })}
+              </div>
+              {kebiasaan.length > 0 && (
+                <ul className="mt-4">
+                  {kebiasaan.map((k) => {
+                    const item = KEBIASAAN.find((x) => x.kunci === k);
+                    if (!item) return null;
+                    const sudah = catatan.extras[k] === true;
+                    return (
+                      <li key={k} className="flex items-stretch gap-3">
+                        <span aria-hidden="true" className="relative flex w-3 shrink-0 justify-center">
+                          <span className="absolute inset-y-0 border-l border-dashed border-dash" />
+                          <span className={`relative mt-4 size-3 rounded-full ${sudah ? "bg-amber ring-4 ring-amber-soft" : "border border-dash bg-card"}`} />
+                        </span>
+                        <button type="button" aria-pressed={sudah} onClick={() => toggleKebiasaan(k)} className="flex min-h-[50px] flex-1 items-center justify-between gap-3 rounded-row px-2 text-left transition-colors hover:bg-bg">
+                          <span className="min-w-0">
+                            <span className="block text-[15px] font-semibold">{item.nama}</span>
+                            <span className="block text-[12px] text-muted">{sudah ? "Sudah dicatat" : "Belum dicatat"}</span>
+                          </span>
+                          <span aria-hidden="true" className={`flex size-7 shrink-0 items-center justify-center rounded-full ${sudah ? "bg-primary text-white" : "border border-control text-transparent"}`}>
+                            <CheckIcon className="size-4" />
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          ) : (
+            <div className="mt-2">
+              <p className="text-[13px] text-muted">Catat kebiasaan seperti tahajud, dhuha, dzikir, dan sedekah.</p>
+              {lynkUrl && <a href={lynkUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-12 items-center justify-center rounded-full bg-primary px-5 text-[15px] font-bold text-white">Buka Premium</a>}
+            </div>
+          )}
+        </section>
+
+        <section className="rounded-card bg-card p-5 shadow-card md:col-span-2">
+          <label
+            htmlFor="catatan"
+            className="text-[13px] font-semibold text-muted"
+          >
+            Catatan
+          </label>
+          <textarea
+            id="catatan"
+            value={catatan.note}
+            onChange={(event) => ubahCatatan(event.target.value)}
+            onBlur={simpanCatatanSekarang}
+            maxLength={2000}
+            rows={4}
+            placeholder="Hal yang kamu syukuri, doa, atau rencana besok."
+            className="mt-2 min-h-28 w-full resize-none rounded-row border border-control bg-card px-3 py-3 text-[15px] leading-relaxed text-ink placeholder:text-muted"
+          />
+        </section>
+
+        <div className="min-h-5 md:col-span-2" aria-hidden="true" />
+      </div>
+    </div>
+  );
+}
+
+function CheckIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      fill="none"
+      aria-hidden="true"
+      className={className}
+    >
+      <path
+        d="M4 10.5 8 14.5 16 5.5"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
