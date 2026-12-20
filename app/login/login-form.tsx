@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Logo from "@/components/logo";
 import { createClient } from "@/lib/supabase/client";
 
 type Status = "idle" | "loading" | "sent" | "error";
@@ -62,42 +63,91 @@ export default function LoginForm({ galatTautanAwal }: { galatTautanAwal: boolea
   }
 
   return (
-    <main className="mx-auto min-h-dvh w-full max-w-[560px] bg-bg md:px-6 md:py-6">
-      <header className="rounded-b-[32px] bg-primary-dark px-5 pb-20 pt-10 text-white">
-        <div className="flex items-center gap-3">
-          <span className="flex size-12 items-center justify-center rounded-2xl bg-primary">
-            <svg
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-              className="size-7 text-amber"
-            >
-              <defs>
-                <mask id="bulan-sabit">
-                  <rect width="24" height="24" fill="black" />
-                  <circle cx="11.5" cy="12" r="8" fill="white" />
-                  <circle cx="14.5" cy="9.5" r="7" fill="black" />
-                </mask>
-              </defs>
-              <rect
-                width="24"
-                height="24"
-                fill="currentColor"
-                mask="url(#bulan-sabit)"
-              />
-            </svg>
-          </span>
-          <span className="text-[13px] font-semibold text-muted-on-dark">
-            Tracker Ibadah
-          </span>
+    <main className="mx-auto min-h-dvh w-full max-w-[1200px] bg-bg md:px-8 lg:flex lg:h-dvh lg:items-center lg:overflow-hidden lg:px-12 lg:py-6">
+      <div className="w-full lg:grid lg:grid-cols-2 lg:items-center lg:gap-10">
+        <header className="rounded-b-[32px] bg-primary-dark px-5 pb-20 pt-10 text-white lg:flex lg:flex-col lg:justify-between lg:rounded-[32px] lg:p-8 xl:p-10">
+        <div className="mx-auto w-full max-w-[520px] lg:mx-0">
+          <div className="flex items-center gap-3">
+            <Logo />
+            <span className="text-[15px] font-bold text-white">
+              Jejak Ramadan
+            </span>
+          </div>
+
+          <h1 className="mt-6 text-[32px] font-extrabold leading-[1.15] tracking-[-0.02em] lg:mt-6 lg:text-[36px]">
+            Catat ibadahmu, hari demi hari.
+          </h1>
+          <p className="mt-2.5 hidden text-[14px] leading-relaxed text-muted-on-dark lg:block">
+            Satu tempat tenang untuk menjaga sholat 5 waktu, puasa, tilawah, dan
+            catatan harian sepanjang Ramadan.
+          </p>
+
+          <div
+            aria-hidden="true"
+            className="mt-6 hidden rounded-card border border-white/10 bg-arc-track/55 p-4 shadow-card lg:block"
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-[12px] text-muted-on-dark">
+                  Hari ke-12 Ramadan
+                </p>
+                <p className="mt-0.5 text-[18px] font-extrabold text-white">
+                  5/5 sholat tercatat
+                </p>
+              </div>
+              <span className="rounded-full bg-amber px-3 py-1 text-[12px] font-bold text-ink">
+                12 hari beruntun
+              </span>
+            </div>
+
+            <div className="mt-4 space-y-2.5">
+              {[
+                { nama: "Subuh", status: "Sudah dicatat", selesai: true },
+                { nama: "Dzuhur", status: "Sudah dicatat", selesai: true },
+                { nama: "Ashar", status: "Belum dicatat", selesai: false },
+              ].map((item) => (
+                <div
+                  key={item.nama}
+                  className="flex items-center justify-between rounded-row bg-card px-4 py-2.5 text-ink shadow-row"
+                >
+                  <div className="flex items-center gap-3">
+                    <span
+                      className={`size-2.5 rounded-full ${
+                        item.selesai
+                          ? "bg-amber ring-4 ring-amber-soft"
+                          : "bg-dash"
+                      }`}
+                    />
+                    <div>
+                      <p className="text-[14px] font-bold leading-tight">
+                        {item.nama}
+                      </p>
+                      <p className="text-[11px] text-muted">{item.status}</p>
+                    </div>
+                  </div>
+                  <span
+                    className={`flex size-6 items-center justify-center rounded-full text-[12px] font-bold ${
+                      item.selesai
+                        ? "bg-primary text-white"
+                        : "border border-control"
+                    }`}
+                  >
+                    {item.selesai ? "✓" : ""}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
 
-        <h1 className="mt-6 text-[32px] font-extrabold leading-[1.15] tracking-[-0.02em]">
-          Catat ibadahmu, hari demi hari.
-        </h1>
+        <p className="mt-5 hidden text-[12px] text-muted-on-dark lg:block">
+          Ringan, privat, dan tanpa distraksi.
+        </p>
       </header>
 
-      <div className="px-5 pb-10">
-        <section className="-mt-10 rounded-card bg-card p-5 shadow-card">
+      <div className="mx-auto w-full max-w-[560px] px-5 pb-10 lg:flex lg:max-w-none lg:items-center lg:justify-center lg:px-0 lg:pb-0">
+        <div className="-mt-10 w-full space-y-4 lg:mt-0 lg:max-w-[440px]">
+          <section className="rounded-card bg-card p-5 shadow-card lg:p-7">
           {status === "sent" ? (
             <div role="status">
               <h2 className="text-[16px] font-extrabold">
@@ -186,12 +236,14 @@ export default function LoginForm({ galatTautanAwal }: { galatTautanAwal: boolea
           )}
         </section>
 
-        <section className="mt-4 rounded-card bg-card p-5 shadow-card">
-          <h2 className="text-[15px] font-extrabold">Gratis untuk mulai</h2>
-          <p className="mt-1 text-[13px] text-muted">
-            Catat sholat, puasa, dan tilawah tanpa biaya.
-          </p>
-        </section>
+          <section className="rounded-card bg-card p-5 shadow-card">
+            <h2 className="text-[15px] font-extrabold">Gratis untuk mulai</h2>
+            <p className="mt-1 text-[13px] text-muted">
+              Catat sholat, puasa, dan tilawah tanpa biaya.
+            </p>
+          </section>
+        </div>
+      </div>
       </div>
     </main>
   );

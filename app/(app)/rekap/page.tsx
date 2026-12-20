@@ -60,8 +60,9 @@ function KerangkaRekap({
   children: React.ReactNode;
 }) {
   return (
-    <div>
-      <header className="rounded-b-[32px] bg-primary-dark px-5 pb-6 pt-6 text-white">
+    <div className="lg:grid lg:grid-cols-[360px_1fr] lg:items-start lg:gap-6 lg:pt-6 xl:grid-cols-[380px_1fr]">
+      <div className="lg:sticky lg:top-[88px] lg:space-y-4">
+        <header className="rounded-b-[32px] bg-primary-dark px-5 pb-6 pt-6 text-white lg:rounded-[32px]">
         <p className="text-[13px] text-muted-on-dark">{LABEL_RAMADAN}</p>
         <h1 className="mt-1 text-[26px] font-extrabold leading-tight tracking-[-0.02em]">
           Rekap
@@ -89,7 +90,30 @@ function KerangkaRekap({
           })}
         </nav>
       </header>
-      <div className="space-y-4 px-5 pt-4">
+        <section className="hidden rounded-card bg-card p-5 shadow-card lg:block">
+          <h2 className="text-[15px] font-extrabold text-ink">
+            {tab === "harian"
+              ? "Ringkasan harian"
+              : tab === "mingguan"
+                ? "Analisis mingguan"
+                : "Perjalanan 30 hari"}
+          </h2>
+          <p className="mt-1 text-[13px] leading-relaxed text-muted">
+            {tab === "harian"
+              ? "Pantau catatan hari ini, deret 7 hari terakhir, dan streak beruntunmu."
+              : tab === "mingguan"
+                ? "Lihat grafik sholat 7 hari, konsistensi per waktu, dan perkembangan tilawah."
+                : "Cek kalender penuh Ramadan, progres puasa, dan target khatam."}
+          </p>
+          <Link
+            href="/hari-ini"
+            className="mt-3 inline-flex min-h-11 items-center text-[13px] font-semibold text-primary underline decoration-primary/30 underline-offset-4"
+          >
+            Catat ibadah hari ini
+          </Link>
+        </section>
+      </div>
+      <div className="space-y-4 px-5 pt-4 lg:px-0 lg:pt-0">
         {children}
       </div>
     </div>

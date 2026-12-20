@@ -10,8 +10,8 @@ const jakarta = Plus_Jakarta_Sans({
 
 export const metadata: Metadata = {
   title: {
-    default: "Tracker Ibadah Ramadan",
-    template: "%s · Tracker Ibadah Ramadan",
+    default: "Jejak Ramadan",
+    template: "%s · Jejak Ramadan",
   },
   description: "Catat sholat, puasa, tilawah, dan catatan harian Ramadan.",
 };
@@ -26,7 +26,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="id" className={`${jakarta.variable} h-full antialiased`}>
-      <body className="min-h-dvh overflow-x-hidden bg-bg font-sans text-ink">{children}</body>
+      <body className="min-h-dvh overflow-x-clip bg-bg font-sans text-ink">{children}</body>
     </html>
   );
 }

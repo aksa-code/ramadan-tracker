@@ -64,11 +64,11 @@ export default function HariIni({
     Math.max(
       0,
       puasaAwal +
-        (dalamRamadan && catatan.fasting !== awal.fasting
-          ? catatan.fasting
-            ? 1
-            : -1
-          : 0)
+      (dalamRamadan && catatan.fasting !== awal.fasting
+        ? catatan.fasting
+          ? 1
+          : -1
+        : 0)
     )
   );
   const lynkUrl = process.env.NEXT_PUBLIC_LYNK_URL?.trim() || "";
@@ -76,7 +76,7 @@ export default function HariIni({
     totalTilawahAwal +
     (dalamRamadan ? catatan.tilawah_pages - awal.tilawah_pages : 0);
   const sisaKhatam = Math.max(0, totalTarget - totalTilawah);
-  const hariSisa = target ? Math.max(1, Math.floor((Date.parse(target) - Date.parse(new Date().toISOString().slice(0,10))) / 86400000) + 1) : 1;
+  const hariSisa = target ? Math.max(1, Math.floor((Date.parse(target) - Date.parse(new Date().toISOString().slice(0, 10))) / 86400000) + 1) : 1;
   const perHari = sisaKhatam === 0 ? 0 : Math.ceil(sisaKhatam / hariSisa);
 
   function toggleKebiasaan(k: KunciKebiasaan) {
@@ -186,117 +186,138 @@ export default function HariIni({
   }
 
   return (
-    <div>
-      <header className="rounded-b-[32px] bg-primary-dark px-5 pb-6 pt-6 text-white">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-[13px] text-muted-on-dark">Assalamualaikum</p>
-            <h1 className="mt-1 text-[22px] font-extrabold leading-tight tracking-[-0.02em]">
-              {hariRamadan
-                ? `Hari ke-${hariRamadan} Ramadan`
-                : "Tracker Ibadah"}
-            </h1>
-            <p className="mt-1 text-[13px] text-muted-on-dark">
-              {label.hari}, {label.angka} {label.bulan}
-            </p>
-            {!dalamRamadan && (
-              <p className="mt-2 text-[12px] leading-snug text-muted-on-dark">
-                Di luar Ramadan. Catatan hari ini tidak dihitung ke rekap Ramadan.
+    <div className="lg:grid lg:grid-cols-[360px_1fr] lg:items-start lg:gap-6 lg:pt-6 xl:grid-cols-[380px_1fr]">
+      <div className="lg:sticky lg:top-[88px] lg:space-y-4">
+        <header className="rounded-b-[32px] bg-primary-dark px-5 pb-6 pt-6 text-white lg:rounded-[32px]">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[12px] text-muted-on-dark">
+                {label.hari}, {label.angka} {label.bulan}
               </p>
-            )}
-            <p aria-live="polite" className="mt-2 min-h-5 text-[12px] text-muted-on-dark">
-              {status === "saving" ? "Menyimpan..." : status === "saved" ? "Tersimpan" : status === "error" ? (
-                <>
-                  <span>Gagal menyimpan. </span>
-                  <button type="button" onClick={cobaLagi} className="font-semibold underline decoration-white/40 underline-offset-2">Coba lagi</button>
-                </>
-              ) : ""}
-            </p>
+              <h1 className="mt-1 text-[22px] font-extrabold leading-tight tracking-[-0.02em]">
+                {hariRamadan
+                  ? `Hari ke-${hariRamadan} Ramadan`
+                  : "Jejak Ramadan"}
+              </h1>
+              {(!dalamRamadan || status !== "idle") && (
+                <p aria-live="polite" className="mt-1.5 text-[12px] leading-snug text-muted-on-dark">
+                  {status === "saving" ? "Menyimpan..." : status === "saved" ? "Tersimpan" : status === "error" ? (
+                    <>
+                      <span>Gagal menyimpan. </span>
+                      <button type="button" onClick={cobaLagi} className="font-semibold underline decoration-white/40 underline-offset-2">Coba lagi</button>
+                    </>
+                  ) : !dalamRamadan ? "Di luar Ramadan · tidak masuk rekap" : ""}
+                </p>
+              )}
+            </div>
+            <div
+              role="img"
+              aria-label={`${streak} hari berturut-turut`}
+              className="flex shrink-0 items-center gap-2 rounded-2xl bg-amber px-3.5 py-2 text-ink shadow-row"
+            >
+              <svg viewBox="0 0 20 20" aria-hidden="true" className="size-4 shrink-0">
+                <path
+                  d="M10.8 2.2c.3 2.1-.6 3.5-1.8 4.7-1.1 1-1.9 2-1.9 3.6a3.9 3.9 0 0 0 7.8 0c0-2.1-1.2-3.9-2.4-5.3-.5-.6-1.1-1.5-1.7-3Z"
+                  fill="currentColor"
+                />
+              </svg>
+              <div className="text-left">
+                <p aria-hidden="true" className="text-[15px] font-extrabold leading-none tabular-nums">
+                  {streak} hari
+                </p>
+                <p aria-hidden="true" className="mt-0.5 text-[10px] font-bold leading-none opacity-80">
+                  beruntun
+                </p>
+              </div>
+            </div>
           </div>
+
           <div
             role="img"
-            aria-label={`${streak} hari berturut-turut`}
-            className="flex shrink-0 flex-col items-center rounded-full bg-amber px-3 py-2 text-ink"
+            aria-label={`${selesai} dari ${TOTAL_IBADAH} ibadah selesai`}
+            className="relative mx-auto mt-5 w-full max-w-[220px]"
           >
-            <span
-              aria-hidden="true"
-              className="text-[16px] font-extrabold leading-none tabular-nums"
-            >
-              {streak}
-            </span>
-            <span
-              aria-hidden="true"
-              className="mt-0.5 text-[10px] font-semibold leading-none"
-            >
-              beruntun
-            </span>
-          </div>
-        </div>
-
-        <div
-          role="img"
-          aria-label={`${selesai} dari ${TOTAL_IBADAH} ibadah selesai`}
-          className="relative mx-auto mt-5 w-full max-w-[220px]"
-        >
-          <svg viewBox="0 0 160 96" aria-hidden="true" className="w-full">
-            <path
-              d="M 18 80 A 62 62 0 0 1 142 80"
-              fill="none"
-              stroke="var(--color-arc-track)"
-              strokeWidth="10"
-              strokeLinecap="round"
-              pathLength={100}
-            />
-            {selesai > 0 && (
+            <svg viewBox="0 0 160 96" aria-hidden="true" className="w-full">
               <path
                 d="M 18 80 A 62 62 0 0 1 142 80"
                 fill="none"
-                stroke="var(--color-amber)"
+                stroke="var(--color-arc-track)"
                 strokeWidth="10"
                 strokeLinecap="round"
                 pathLength={100}
-                strokeDasharray={`${(selesai / TOTAL_IBADAH) * 100} 100`}
-                style={{ transition: "stroke-dasharray 300ms ease" }}
               />
-            )}
-          </svg>
-          <div className="absolute inset-x-0 bottom-1 text-center">
-            <p className="text-[28px] font-extrabold leading-none tabular-nums">
-              {selesai}
-              <span className="text-[16px] font-bold text-muted-on-dark">
-                /{TOTAL_IBADAH}
-              </span>
-            </p>
-            <p className="mt-1 text-[11px] text-muted-on-dark">
-              ibadah selesai
-            </p>
+              {selesai > 0 && (
+                <path
+                  d="M 18 80 A 62 62 0 0 1 142 80"
+                  fill="none"
+                  stroke="var(--color-amber)"
+                  strokeWidth="10"
+                  strokeLinecap="round"
+                  pathLength={100}
+                  strokeDasharray={`${(selesai / TOTAL_IBADAH) * 100} 100`}
+                  style={{ transition: "stroke-dasharray 300ms ease" }}
+                />
+              )}
+            </svg>
+            <div className="absolute inset-x-0 bottom-1 text-center">
+              <p className="text-[28px] font-extrabold leading-none tabular-nums">
+                {selesai}
+                <span className="text-[16px] font-bold text-muted-on-dark">
+                  /{TOTAL_IBADAH}
+                </span>
+              </p>
+              <p className="mt-1 text-[11px] text-muted-on-dark">
+                ibadah selesai
+              </p>
+            </div>
           </div>
-        </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-3 border-t border-white/15 pt-4">
-          <div>
-            <p className="text-[11px] text-muted-on-dark">Sholat</p>
-            <p className="mt-0.5 text-[18px] font-extrabold tabular-nums">
-              {sholat}
-              <span className="text-[13px] font-semibold text-muted-on-dark">
-                /5
-              </span>
-            </p>
+          <div className="mt-4 grid grid-cols-2 gap-3 border-t border-white/15 pt-4">
+            <div>
+              <p className="text-[11px] text-muted-on-dark">Sholat</p>
+              <p className="mt-0.5 text-[18px] font-extrabold tabular-nums">
+                {sholat}
+                <span className="text-[13px] font-semibold text-muted-on-dark">
+                  /5
+                </span>
+              </p>
+            </div>
+            <div>
+              <p className="text-[11px] text-muted-on-dark">Tilawah</p>
+              <p className="mt-0.5 text-[18px] font-extrabold tabular-nums">
+                {catatan.tilawah_pages}
+                <span className="text-[13px] font-semibold text-muted-on-dark">
+                  {" "}
+                  halaman
+                </span>
+              </p>
+            </div>
           </div>
-          <div>
-            <p className="text-[11px] text-muted-on-dark">Tilawah</p>
-            <p className="mt-0.5 text-[18px] font-extrabold tabular-nums">
-              {catatan.tilawah_pages}
-              <span className="text-[13px] font-semibold text-muted-on-dark">
-                {" "}
-                halaman
-              </span>
-            </p>
+        </header>
+        {!premium && (
+          <div className="hidden space-y-3 lg:block">
+            <div className="grid grid-cols-2 gap-3">
+              <section className="flex min-w-0 flex-col rounded-card bg-primary-dark p-4 shadow-card">
+                <span className="self-start rounded-full bg-amber px-2 py-0.5 text-[10px] font-bold text-ink">Premium</span>
+                <h2 className="mt-1 text-[15px] font-extrabold leading-snug text-white">Target khatam</h2>
+                <p className="mt-1 flex-1 text-[12px] leading-snug text-muted-on-dark">Atur target khatam dan kebutuhan halaman per hari.</p>
+                {lynkUrl && <a href={lynkUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-full bg-amber px-3 text-[13px] font-bold text-ink">Buka Premium</a>}
+              </section>
+              <section className="flex min-w-0 flex-col rounded-card bg-primary-dark p-4 shadow-card">
+                <span className="self-start rounded-full bg-amber px-2 py-0.5 text-[10px] font-bold text-ink">Premium</span>
+                <h2 className="mt-1 text-[15px] font-extrabold leading-snug text-white">Kebiasaan tambahan</h2>
+                <p className="mt-1 flex-1 text-[12px] leading-snug text-muted-on-dark">Catat tahajud, dhuha, dzikir, dan sedekah.</p>
+                {lynkUrl && <a href={lynkUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-full bg-amber px-3 text-[13px] font-bold text-ink">Buka Premium</a>}
+              </section>
+            </div>
+            <Link href="/klaim" className="inline-flex min-h-11 items-center text-[13px] font-semibold text-muted underline decoration-line underline-offset-4 transition-colors hover:text-ink">
+              Sudah beli? Klaim akses
+            </Link>
           </div>
-        </div>
-      </header>
+        )}
+      </div>
 
-      <div className="space-y-4 px-5 pt-4">
+      <div className="space-y-4 px-5 pt-4 lg:px-0 lg:pt-0">
         <section className="rounded-card bg-card p-5 shadow-card">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
@@ -317,11 +338,10 @@ export default function HariIni({
                   : "Tandai puasa hari ini"
               }
               onClick={togglePuasa}
-              className={`flex size-11 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
-                catatan.fasting
-                  ? "border-primary bg-primary text-white"
-                  : "border-control bg-card text-transparent hover:border-primary"
-              }`}
+              className={`flex size-11 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${catatan.fasting
+                ? "border-primary bg-primary text-white"
+                : "border-control bg-card text-transparent hover:border-primary"
+                }`}
             >
               <CheckIcon className="size-5" />
             </button>
@@ -361,11 +381,10 @@ export default function HariIni({
                   >
                     <span className="absolute inset-y-0 border-l border-dashed border-dash" />
                     <span
-                      className={`relative mt-4 size-3 rounded-full ${
-                        sudah
-                          ? "bg-amber ring-4 ring-amber-soft"
-                          : "border border-dash bg-card"
-                      }`}
+                      className={`relative mt-4 size-3 rounded-full ${sudah
+                        ? "bg-amber ring-4 ring-amber-soft"
+                        : "border border-dash bg-card"
+                        }`}
                     />
                   </span>
                   <button
@@ -384,11 +403,10 @@ export default function HariIni({
                     </span>
                     <span
                       aria-hidden="true"
-                      className={`flex size-7 shrink-0 items-center justify-center rounded-full ${
-                        sudah
-                          ? "bg-primary text-white"
-                          : "border border-control text-transparent"
-                      }`}
+                      className={`flex size-7 shrink-0 items-center justify-center rounded-full ${sudah
+                        ? "bg-primary text-white"
+                        : "border border-control text-transparent"
+                        }`}
                     >
                       <CheckIcon className="size-4" />
                     </span>
@@ -512,7 +530,7 @@ export default function HariIni({
             </section>
           </>
         ) : (
-          <div className="space-y-2">
+          <div className="space-y-2 lg:hidden">
             <div className="grid grid-cols-2 gap-3">
               <section className="flex min-w-0 flex-col rounded-card bg-primary-dark p-4 shadow-card">
                 <span className="self-start rounded-full bg-amber px-2 py-0.5 text-[10px] font-bold text-ink">Premium</span>

@@ -22,7 +22,7 @@ export default function NavBawah() {
             href="/hari-ini"
             className="text-[16px] font-extrabold tracking-[-0.02em] text-primary-dark"
           >
-            Tracker Ramadan
+            Jejak Ramadan
           </Link>
           <nav aria-label="Navigasi utama">
             <ul className="flex items-center gap-1">

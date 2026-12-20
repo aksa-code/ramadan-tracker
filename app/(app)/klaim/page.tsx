@@ -30,15 +30,34 @@ export default async function KlaimPage() {
   const lynkUrl = process.env.NEXT_PUBLIC_LYNK_URL?.trim();
 
   return (
-    <div>
-      <header className="rounded-b-[32px] bg-primary-dark px-5 pb-8 pt-6 text-white">
-        <p className="text-[13px] text-muted-on-dark">Akun</p>
-        <h1 className="mt-1 text-[26px] font-extrabold tracking-[-0.02em]">
-          Akses
-        </h1>
-      </header>
+    <div className="lg:grid lg:grid-cols-[360px_1fr] lg:items-start lg:gap-6 lg:pt-6 xl:grid-cols-[380px_1fr]">
+      <div className="lg:sticky lg:top-[88px] lg:space-y-4">
+        <header className="rounded-b-[32px] bg-primary-dark px-5 pb-8 pt-6 text-white lg:rounded-[32px]">
+          <p className="text-[13px] text-muted-on-dark">Akun</p>
+          <h1 className="mt-1 text-[26px] font-extrabold tracking-[-0.02em]">
+            Akses
+          </h1>
+        </header>
 
-      <div className="space-y-4 px-5 pt-4">
+        <section className="hidden rounded-card bg-card p-5 shadow-card lg:block">
+          <h2 className="text-[15px] font-extrabold">Cara klaim</h2>
+          <p className="mt-1 text-[13px] text-muted">
+            Masukkan kode pesanan dan email yang dipakai saat checkout di
+            Lynk.id. Satu kode hanya bisa dipakai satu akun.
+          </p>
+        </section>
+
+        <div className="hidden pt-1 text-center lg:block">
+          <Link
+            href="/masukan"
+            className="inline-flex min-h-[44px] items-center justify-center text-[14px] font-semibold text-primary underline underline-offset-4"
+          >
+            Kirim testimoni atau saran
+          </Link>
+        </div>
+      </div>
+
+      <div className="space-y-4 px-5 pt-4 lg:px-0 lg:pt-0">
         <section className="rounded-card bg-card p-5 shadow-card">
           <p className="text-[12px] text-muted">Masuk sebagai</p>
           <div className="mt-1 flex items-start justify-between gap-3">
@@ -83,7 +102,7 @@ export default async function KlaimPage() {
           </>
         )}
 
-        <section className="rounded-card bg-card p-5 shadow-card">
+        <section className="rounded-card bg-card p-5 shadow-card lg:hidden">
           <h2 className="text-[15px] font-extrabold">Cara klaim</h2>
           <p className="mt-1 text-[13px] text-muted">
             Masukkan kode pesanan dan email yang dipakai saat checkout di
@@ -91,7 +110,7 @@ export default async function KlaimPage() {
           </p>
         </section>
 
-        <div className="pt-1 text-center">
+        <div className="pt-1 text-center lg:hidden">
           <Link
             href="/masukan"
             className="inline-flex min-h-[44px] items-center justify-center text-[14px] font-semibold text-primary underline underline-offset-4"
