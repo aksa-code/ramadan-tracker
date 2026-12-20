@@ -20,6 +20,7 @@ import {
   tanggalHariIni,
 } from "@/lib/tanggal";
 import HariIni from "./hari-ini";
+import MasukanBanner from "./masukan-banner";
 
 export const metadata: Metadata = { title: "Hari ini" };
 export const instant = false;
@@ -103,18 +104,39 @@ export default async function HariIniPage() {
     .map((baris) => baris.log_date as string);
   const streakSebelum = hitungStreak(tanggalAktif, geserTanggal(hariIni, -1));
 
+  const batas30Hari = `${geserTanggal(hariIni, -30)}T00:00:00.000Z`;
+  const [totalHariRes, feedbackBaruRes] = await Promise.all([
+    supabase
+      .from("daily_logs")
+      .select("log_date", { count: "exact", head: true })
+      .eq("user_id", user.id),
+    supabase
+      .from("feedback")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", user.id)
+      .gte("created_at", batas30Hari),
+  ]);
+  const layakMasukan =
+    !totalHariRes.error &&
+    (totalHariRes.count ?? 0) >= 5 &&
+    !feedbackBaruRes.error &&
+    (feedbackBaruRes.count ?? 0) === 0;
+
   return (
-    <HariIni
-      awal={awal}
-      hariRamadan={hariRamadan}
-      label={labelTanggal(hariIni)}
-      streakSebelum={streakSebelum}
-      puasaAwal={puasa.error ? 0 : (puasa.count ?? 0)}
-      dalamRamadan={dalamRamadan}
-      premium={premium}
-      pengaturan={pengaturan}
-      kebiasaanAwal={kebiasaan}
-      totalTilawahAwal={totalTilawahAwal}
-    />
+    <>
+      <HariIni
+        awal={awal}
+        hariRamadan={hariRamadan}
+        label={labelTanggal(hariIni)}
+        streakSebelum={streakSebelum}
+        puasaAwal={puasa.error ? 0 : (puasa.count ?? 0)}
+        dalamRamadan={dalamRamadan}
+        premium={premium}
+        pengaturan={pengaturan}
+        kebiasaanAwal={kebiasaan}
+        totalTilawahAwal={totalTilawahAwal}
+      />
+      {layakMasukan && <MasukanBanner />}
+    </>
   );
 }

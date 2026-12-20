@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import SignOutButton from "@/components/sign-out-button";
@@ -89,6 +90,15 @@ export default async function KlaimPage() {
             Lynk.id. Satu kode hanya bisa dipakai satu akun.
           </p>
         </section>
+
+        <div className="pt-1 text-center">
+          <Link
+            href="/masukan"
+            className="inline-flex min-h-[44px] items-center justify-center text-[14px] font-semibold text-primary underline underline-offset-4"
+          >
+            Kirim testimoni atau saran
+          </Link>
+        </div>
       </div>
     </div>
   );

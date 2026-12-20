@@ -79,6 +79,10 @@ Selesai jika:
 - Setelah klaim berhasil, fitur premium terbuka tanpa perlu login ulang.
 - Akun gratis melihat tombol "Beli akses di Lynk" yang membuka `NEXT_PUBLIC_LYNK_URL` di tab baru (disembunyikan jika env kosong atau akun sudah premium).
 
+### F7. Masukan pengguna (`/masukan`)
+
+Pengguna dapat mengirim testimoni atau saran melalui `/masukan` (tautan tersedia di `/klaim` dan kartu ajakan di `/hari-ini` setelah 5 hari catatan).
+
 ### F5. Webhook Lynk
 
 Endpoint `POST /api/lynk-webhook` menerima pembayaran dari Lynk.id.
