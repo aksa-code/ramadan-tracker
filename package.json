@@ -7,11 +7,16 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "check:tanggal": "node scripts/check-tanggal.mjs"
+    "check:tanggal": "node scripts/check-tanggal.mjs",
+    "check:rekap": "node scripts/check-rekap.mjs",
+    "check:laporan": "node scripts/check-laporan.mjs",
+    "check:lynk": "node scripts/check-lynk.mjs",
+    "backup": "node scripts/backup.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
+    "jspdf": "^4.2.1",
     "next": "16.5.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"

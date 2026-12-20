@@ -9,12 +9,12 @@ export const SHOLAT = [
 export type KunciSholat = (typeof SHOLAT)[number]["kunci"];
 
 export const KEBIASAAN = [
-  { kunci: "tahajud", nama: "Tahajud" },
-  { kunci: "dhuha", nama: "Dhuha" },
-  { kunci: "rawatib", nama: "Rawatib" },
-  { kunci: "dzikir_pagi", nama: "Dzikir pagi" },
-  { kunci: "dzikir_petang", nama: "Dzikir petang" },
-  { kunci: "sedekah", nama: "Sedekah" },
+  { kunci: "tahajud", nama: "Tahajud", keterangan: "Minimal 2 rakaat, kelipatan 2" },
+  { kunci: "dhuha", nama: "Dhuha", keterangan: "Umumnya 2 sampai 12 rakaat" },
+  { kunci: "rawatib", nama: "Rawatib", keterangan: "Sunnah sebelum dan sesudah sholat fardhu" },
+  { kunci: "dzikir_pagi", nama: "Dzikir pagi", keterangan: "Setelah Subuh" },
+  { kunci: "dzikir_petang", nama: "Dzikir petang", keterangan: "Setelah Ashar" },
+  { kunci: "sedekah", nama: "Sedekah", keterangan: "Berapa pun, sesuai kemampuan" },
 ] as const;
 
 export type KunciKebiasaan = (typeof KEBIASAAN)[number]["kunci"];

@@ -46,20 +46,14 @@ export async function simpanHariIni(
     tilawah_pages: catatan.tilawah_pages,
     note: catatan.note,
   };
-  let { error } = await supabase
+  const { error } = await supabase
     .from("daily_logs")
     .upsert({ ...baris, extras }, { onConflict: "user_id,log_date" });
-  // Fallback bila schema-v2 (kolom extras) belum dijalankan.
-  if (error) {
-    ({ error } = await supabase
-      .from("daily_logs")
-      .upsert(baris, { onConflict: "user_id,log_date" }));
-  }
 
   if (error) {
     return {
       ok: false,
-      pesan: "Belum tersimpan. Periksa koneksi, lalu coba lagi.",
+      pesan: "Gagal menyimpan. Coba lagi.",
     };
   }
 

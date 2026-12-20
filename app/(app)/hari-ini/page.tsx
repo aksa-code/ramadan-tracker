@@ -35,6 +35,8 @@ export default async function HariIniPage() {
 
   const hariIni = tanggalHariIni();
   const akhirRamadan = geserTanggal(RAMADAN_MULAI, DURASI_RAMADAN - 1);
+  const hariRamadan = hariKeRamadan(hariIni);
+  const dalamRamadan = hariRamadan !== null;
 
   const [logHariIni, riwayat, puasa, profil] = await Promise.all([
     supabase
@@ -48,6 +50,8 @@ export default async function HariIniPage() {
       .select("log_date,prayers,fasting,tilawah_pages,note")
       .eq("user_id", user.id)
       .lt("log_date", hariIni)
+      .gte("log_date", RAMADAN_MULAI)
+      .lte("log_date", akhirRamadan)
       .order("log_date", { ascending: false })
       .limit(60),
     supabase
@@ -79,7 +83,9 @@ export default async function HariIniPage() {
       supabase
         .from("daily_logs")
         .select("tilawah_pages")
-        .eq("user_id", user.id),
+        .eq("user_id", user.id)
+        .gte("log_date", RAMADAN_MULAI)
+        .lte("log_date", akhirRamadan),
     ]);
     if (allLogs.error) throw new Error("Gagal memuat catatan hari ini.");
     // setRes error => schema-v2 belum dijalankan; pakai bawaan.
@@ -96,7 +102,6 @@ export default async function HariIniPage() {
     .filter((baris) => adaAktivitas(normalisasiCatatan(baris)))
     .map((baris) => baris.log_date as string);
   const streakSebelum = hitungStreak(tanggalAktif, geserTanggal(hariIni, -1));
-  const hariRamadan = hariKeRamadan(hariIni);
 
   return (
     <HariIni
@@ -105,7 +110,7 @@ export default async function HariIniPage() {
       label={labelTanggal(hariIni)}
       streakSebelum={streakSebelum}
       puasaAwal={puasa.error ? 0 : (puasa.count ?? 0)}
-      dalamRamadan={hariRamadan !== null}
+      dalamRamadan={dalamRamadan}
       premium={premium}
       pengaturan={pengaturan}
       kebiasaanAwal={kebiasaan}

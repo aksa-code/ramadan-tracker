@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 // Halaman yang wajib login.
-const HALAMAN_PRIVAT = ["/hari-ini", "/rekap", "/klaim"];
+const HALAMAN_PRIVAT = ["/hari-ini", "/rekap", "/klaim", "/laporan"];
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });

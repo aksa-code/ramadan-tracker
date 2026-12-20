@@ -75,7 +75,12 @@ export async function POST(req: Request) {
     })
     .select("id,email")
     .maybeSingle();
-  if (insErr || !inserted) {
+  if (insErr) {
+    if (insErr.code === "23505") return NextResponse.json({ ok: true });
+    console.error("lynk-webhook insert error:", insErr.code);
+    return NextResponse.json({ ok: false }, { status: 500 });
+  }
+  if (!inserted) {
     return NextResponse.json({ ok: false }, { status: 500 });
   }
 

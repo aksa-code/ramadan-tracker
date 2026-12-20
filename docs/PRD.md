@@ -12,7 +12,7 @@ Produk ini adalah web app mobile-first untuk mencatat sholat 5 waktu, puasa, til
 
 - Muslim Indonesia usia 18 sampai 45 tahun, membuka dari HP Android atau iOS.
 - Ingin konsisten beribadah tetapi tidak menyukai aplikasi ramai, kompetitif, atau menghakimi.
-- Pembeli: pengguna yang menghargai rekap, statistik, dan ekspor data, lalu membayar lewat Lynk.id.
+- Pembeli: pengguna yang menghargai rekap, statistik, dan laporan data, lalu membayar lewat Lynk.id.
 
 ## 3. Cerita pengguna utama
 
@@ -20,7 +20,7 @@ Produk ini adalah web app mobile-first untuk mencatat sholat 5 waktu, puasa, til
 2. Sebagai pengguna harian, saya ingin mencatat sholat, puasa, tilawah, dan catatan dari HP dalam kurang dari satu menit.
 3. Sebagai pengguna, saya ingin melihat rekap dan streak agar tahu konsistensi saya tanpa merasa dihakimi.
 4. Sebagai pembeli, saya ingin akses premium aktif otomatis atau lewat kode pesanan agar tidak perlu menghubungi admin.
-5. Sebagai pengguna premium, saya ingin mengekspor data agar catatan saya tidak terkunci di aplikasi.
+5. Sebagai pengguna premium, saya ingin membuat laporan PDF agar catatan saya tidak terkunci di aplikasi.
 
 ## 4. Kondisi teknis saat ini
 
@@ -54,6 +54,7 @@ Selesai jika:
 - Data bertahan setelah halaman dimuat ulang.
 - Pengguna hanya bisa membaca dan mengubah catatan miliknya.
 - MVP hanya mengubah catatan hari ini. Hari lampau bersifat baca saja.
+- Catatan di luar 1 sampai 30 Ramadan (8 Februari sampai 9 Maret 2027) tidak dihitung ke rekap, streak, target khatam, maupun laporan Ramadan.
 
 ### F3. Rekap 30 hari dan streak
 
@@ -76,6 +77,7 @@ Selesai jika:
 - Kode/email tidak cocok atau kode sudah dipakai memberi satu pesan umum yang sama (tidak membocorkan penyebab).
 - Percobaan gagal dibatasi per pengguna di server (>= 5 gagal dalam 15 menit → ditolak sementara). Batas dihitung di database, bukan memori proses.
 - Setelah klaim berhasil, fitur premium terbuka tanpa perlu login ulang.
+- Akun gratis melihat tombol "Beli akses di Lynk" yang membuka `NEXT_PUBLIC_LYNK_URL` di tab baru (disembunyikan jika env kosong atau akun sudah premium).
 
 ### F5. Webhook Lynk
 
@@ -94,7 +96,13 @@ Selesai jika:
 ### F6. Pembeda gratis dan premium
 
 Selesai jika:
-- Pengguna gratis tidak bisa membuka target khatam, kebiasaan tambahan, statistik rinci, atau ekspor lewat UI maupun akses langsung ke route/API. Pemeriksaan dilakukan di server dan di database (policy/RLS), bukan hanya menyembunyikan tombol.
+- Tab Harian gratis untuk semua pengguna: ringkasan hari ini, deret status 7 hari terakhir, dan streak.
+- Tab Mingguan premium: grafik batang sholat 7 hari, konsistensi per sholat dengan kalimat wawasan, tilawah (total, rata-rata, selisih pekan sebelumnya), perkembangan hari ini dibanding kemarin dengan pesan motivasi atau penyemangat, dan hari terbaik. Akun gratis tidak menghitung atau menerima data rinci; hanya pratinjau statis yang diburamkan, tiga butir manfaat, tombol "Buka Premium" bila URL Lynk tersedia, dan tautan klaim.
+- Tab Ramadan gratis: ringkasan 30 hari dan kalender; target khatam dan kebiasaan tambahan sebagai fitur premium.
+- Kebiasaan tambahan premium memakai centang selesai per hari untuk daftar tetap (Tahajud, Dhuha, Rawatib, Dzikir pagi, Dzikir petang, Sedekah); keterangan jumlah rakaat atau nominal sedekah hanya teks bantuan, bukan kolom atau data baru.
+- Statistik tampil sejak hari pertama dan tidak disembunyikan saat data masih sedikit.
+- Halaman laporan PDF `/laporan` hanya untuk premium: header berisi identitas, periode, dan tanggal dibuat; lima kotak ringkasan; tabel 30 hari; catatan harian sebagai teks biasa; kotak catatan evaluasi tiga garis; footer "Dibuat dengan Tracker Ramadan". Tombol "Download PDF" membuat berkas PDF A4 satu halaman di browser tanpa dialog cetak; tabel 30 baris selalu masuk satu halaman dan catatan yang melebihi ruang dipotong dengan elipsis (halaman web tetap menampilkan semua catatan). Data diambil dari sesi untuk rentang periode, parameter `?mulai=YYYY-MM-DD` hanya menggeser periode dan divalidasi, akun gratis diarahkan ke `/rekap?tab=ramadan`, tanpa sesi ke `/login`, dan respons memakai `Cache-Control: no-store`.
+- Pengguna gratis tidak bisa membuka target khatam, kebiasaan tambahan, statistik rinci, atau laporan PDF lewat UI maupun akses langsung ke route/API. Pemeriksaan dilakukan di server dan di database (policy/RLS), bukan hanya menyembunyikan tombol.
 - Pengguna premium bisa membuka fitur tersebut.
 - Tombol upgrade menuju halaman Lynk.id yang nyata.
 - Halaman Akun menampilkan email, status premium, tautan klaim, dan logout. Status premium berubah setelah klaim atau pembayaran tanpa login ulang.
@@ -105,11 +113,12 @@ Selesai jika:
 | Fitur | Gratis | Premium |
 |---|---|---|
 | Catat sholat, puasa, tilawah, catatan | Ya | Ya |
-| Rekap 30 hari dan streak | Ringkas | Rinci |
+| Tab Harian (ringkasan hari ini, 7 hari terakhir, streak) | Ya | Ya |
+| Tab Mingguan (statistik rinci 7 hari) | Tidak | Ya |
+| Tab Ramadan (ringkasan 30 hari dan kalender) | Ya | Ya |
 | Target khatam (target tanggal/halaman, sisa, halaman per hari) | Tidak | Ya |
 | Kebiasaan tambahan (pilih dari daftar tetap) | Tidak | Ya |
-| Statistik rinci (konsistensi per sholat, tren, hari terbaik) | Tidak | Ya |
-| Ekspor data (CSV) | Tidak | Ya |
+| Laporan PDF (halaman `/laporan`) | Tidak | Ya |
 | Klaim akses | Ya | Ya |
 
 Mode terang saja untuk MVP. Tema tambahan/gelap di luar cakupan.
@@ -133,7 +142,7 @@ Mode terang saja untuk MVP. Tema tambahan/gelap di luar cakupan.
 - Klaim dibatasi lajunya dan memakai pesan error umum untuk mencegah enumerasi kode.
 - Simpan data minimal: email, catatan ibadah, dan metadata pesanan. Data kartu tidak pernah masuk. Log tidak memuat email, kode pesanan, atau isi catatan.
 - Kepatuhan UU PDP: kebijakan privasi dan syarat layanan tersedia sebelum penjualan, ada persetujuan saat pendaftaran, dan ada prosedur permintaan hapus data.
-- Ekspor hanya untuk data milik sendiri dan diperiksa di server.
+- Laporan hanya untuk data milik sendiri dan diperiksa di server.
 - Tidak ada dashboard admin di MVP. Akses database langsung dibatasi ke operator.
 
 ## 9. Di luar cakupan
@@ -163,7 +172,7 @@ Angka di bawah adalah target, bukan janji.
 5. Apakah rekap 30 hari tetap gratis atau sebagian dipindah ke premium?
 6. Berapa lama akses premium berlaku?
 7. Bagaimana kebijakan refund dan event refund dari Lynk.id?
-8. Apakah backup harus mencakup restore di MVP, atau ekspor satu arah cukup?
+8. Apakah backup harus mencakup restore di MVP, atau laporan PDF satu arah cukup?
 9. Apa format persis signature Lynk: encoding, urutan, pemisah, dan format `amount`?
 10. Apa nama produk final, domain, dan kontak dukungan?
 11. Apakah pembeli dengan email berbeda perlu verifikasi tambahan saat klaim?

@@ -12,5 +12,9 @@ export async function GET(request: Request) {
     if (!error) return NextResponse.redirect(`${origin}/hari-ini`);
   }
 
-  return NextResponse.redirect(`${origin}/login`);
+  // Supabase mengirim ?error=... saat tautan kedaluwarsa/sudah dipakai.
+  const gagal = searchParams.has("error") || Boolean(code);
+  return NextResponse.redirect(
+    `${origin}/login${gagal ? "?galat=tautan" : ""}`
+  );
 }

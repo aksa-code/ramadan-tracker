@@ -26,6 +26,7 @@ export default async function KlaimPage() {
   if (error) throw new Error("Gagal memuat status akses.");
 
   const premium = Boolean(profil?.is_premium);
+  const lynkUrl = process.env.NEXT_PUBLIC_LYNK_URL?.trim();
 
   return (
     <div>
@@ -36,8 +37,8 @@ export default async function KlaimPage() {
         </h1>
       </header>
 
-      <div className="space-y-4 px-5 pt-4 md:grid md:grid-cols-2 md:items-start md:gap-4 md:space-y-0">
-        <section className="rounded-card bg-card p-5 shadow-card md:col-span-2">
+      <div className="space-y-4 px-5 pt-4">
+        <section className="rounded-card bg-card p-5 shadow-card">
           <p className="text-[12px] text-muted">Masuk sebagai</p>
           <div className="mt-1 flex items-start justify-between gap-3">
             <p className="min-w-0 truncate text-[15px] font-semibold">
@@ -66,7 +67,19 @@ export default async function KlaimPage() {
             </p>
           </section>
         ) : (
-          <KlaimForm emailAwal={user.email ?? ""} />
+          <>
+            <KlaimForm emailAwal={user.email ?? ""} />
+            {lynkUrl && (
+              <a
+                href={lynkUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex min-h-[44px] w-full items-center justify-center rounded-full bg-amber px-5 py-3 text-[15px] font-bold text-ink shadow-row transition-opacity hover:opacity-90"
+              >
+                Beli akses di Lynk
+              </a>
+            )}
+          </>
         )}
 
         <section className="rounded-card bg-card p-5 shadow-card">

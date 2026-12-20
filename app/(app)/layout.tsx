@@ -6,11 +6,11 @@ export default function AppLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="mx-auto min-h-dvh w-full max-w-[480px] md:max-w-3xl md:px-6 lg:max-w-5xl">
-      <main className="pb-[calc(7rem+env(safe-area-inset-bottom))] md:pt-2">
+    <div className="min-h-dvh w-full">
+      <NavBawah />
+      <main className="mx-auto w-full max-w-[1200px] pb-[calc(7rem+env(safe-area-inset-bottom))] md:px-8 md:pb-10 lg:px-12">
         {children}
       </main>
-      <NavBawah />
     </div>
   );
 }

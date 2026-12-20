@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState } from "react";
 import {
   SHOLAT,
@@ -55,7 +56,9 @@ export default function HariIni({
 
   const sholat = jumlahSholat(catatan);
   const selesai = jumlahSelesai(catatan);
-  const streak = adaAktivitas(catatan) ? streakSebelum + 1 : streakSebelum;
+  const streak = dalamRamadan
+    ? (adaAktivitas(catatan) ? streakSebelum + 1 : streakSebelum)
+    : 0;
   const puasaTercatat = Math.min(
     30,
     Math.max(
@@ -69,7 +72,9 @@ export default function HariIni({
     )
   );
   const lynkUrl = process.env.NEXT_PUBLIC_LYNK_URL?.trim() || "";
-  const totalTilawah = totalTilawahAwal - awal.tilawah_pages + catatan.tilawah_pages;
+  const totalTilawah =
+    totalTilawahAwal +
+    (dalamRamadan ? catatan.tilawah_pages - awal.tilawah_pages : 0);
   const sisaKhatam = Math.max(0, totalTarget - totalTilawah);
   const hariSisa = target ? Math.max(1, Math.floor((Date.parse(target) - Date.parse(new Date().toISOString().slice(0,10))) / 86400000) + 1) : 1;
   const perHari = sisaKhatam === 0 ? 0 : Math.ceil(sisaKhatam / hariSisa);
@@ -194,6 +199,11 @@ export default function HariIni({
             <p className="mt-1 text-[13px] text-muted-on-dark">
               {label.hari}, {label.angka} {label.bulan}
             </p>
+            {!dalamRamadan && (
+              <p className="mt-2 text-[12px] leading-snug text-muted-on-dark">
+                Di luar Ramadan. Catatan hari ini tidak dihitung ke rekap Ramadan.
+              </p>
+            )}
             <p aria-live="polite" className="mt-2 min-h-5 text-[12px] text-muted-on-dark">
               {status === "saving" ? "Menyimpan..." : status === "saved" ? "Tersimpan" : status === "error" ? (
                 <>
@@ -286,7 +296,7 @@ export default function HariIni({
         </div>
       </header>
 
-      <div className="space-y-4 px-5 pt-4 md:grid md:grid-cols-2 md:items-start md:gap-4 md:space-y-0">
+      <div className="space-y-4 px-5 pt-4">
         <section className="rounded-card bg-card p-5 shadow-card">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
@@ -421,96 +431,109 @@ export default function HariIni({
           </div>
         </section>
 
-        <section className="rounded-card bg-card p-5 shadow-card">
-          <div className="flex items-baseline justify-between gap-3">
-            <h2 className="text-[16px] font-extrabold">Target khatam</h2>
-            {!premium && <span className="text-[12px] font-semibold text-muted">Premium</span>}
-          </div>
-          {premium && pengaturan ? (
-            <div className="mt-3">
-              <p className="text-[13px] text-muted">Terkumpul <span className="font-semibold text-ink">{totalTilawah}</span> / {totalTarget} halaman</p>
-              <p className="mt-1 text-[15px] font-extrabold text-ink">Perlu {perHari} halaman/hari</p>
-              <p className="mt-1 text-[12px] text-muted">Sisa {sisaKhatam} halaman ? target {target || "-"}</p>
-              <button type="button" onClick={() => setTampilAtur((v) => !v)} className="mt-3 text-[13px] font-semibold text-primary underline decoration-primary/30 underline-offset-4">
-                {tampilAtur ? "Tutup" : "Atur target"}
-              </button>
-              {tampilAtur && (
-                <div className="mt-3 space-y-3">
-                  <div>
-                    <label htmlFor="target-tgl" className="text-[13px] font-semibold text-muted">Tanggal target</label>
-                    <input id="target-tgl" type="date" value={target} onChange={(e) => setTarget(e.target.value)} className="mt-2 min-h-12 w-full rounded-row border border-control bg-card px-3 text-[16px] text-ink" />
-                  </div>
-                  <div>
-                    <label htmlFor="target-hal" className="text-[13px] font-semibold text-muted">Total halaman</label>
-                    <input id="target-hal" type="number" min={1} max={2000} value={totalTarget} onChange={(e) => setTotalTarget(Number(e.target.value))} className="mt-2 min-h-12 w-full rounded-row border border-control bg-card px-3 text-[16px] text-ink" />
-                  </div>
-                  <button type="button" onClick={simpanTarget} className="inline-flex min-h-12 items-center justify-center rounded-full bg-primary px-5 text-[15px] font-bold text-white">Simpan target</button>
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="mt-2">
-              <p className="text-[13px] text-muted">Tetapkan target khatam dan lihat berapa halaman per hari yang kamu butuhkan.</p>
-              {lynkUrl && <a href={lynkUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-12 items-center justify-center rounded-full bg-primary px-5 text-[15px] font-bold text-white">Buka Premium</a>}
-            </div>
-          )}
-        </section>
-
-        <section className="rounded-card bg-card p-5 shadow-card">
-          <div className="flex items-baseline justify-between gap-3">
-            <h2 className="text-[16px] font-extrabold">Kebiasaan tambahan</h2>
-            {!premium && <span className="text-[12px] font-semibold text-muted">Premium</span>}
-          </div>
-          {premium ? (
-            <div className="mt-3">
-              <p className="text-[12px] text-muted">Pilih kebiasaan yang ingin dicatat.</p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {KEBIASAAN.map((k) => {
-                  const aktif = kebiasaan.includes(k.kunci);
-                  return (
-                    <button key={k.kunci} type="button" aria-pressed={aktif} onClick={() => ubahKebiasaanAktif(k.kunci)}
-                      className={`min-h-10 rounded-full border px-3 text-[13px] font-semibold transition-colors ${aktif ? "border-primary bg-partial text-[#0b3b24]" : "border-control bg-card text-muted"}`}>
-                      {k.nama}
-                    </button>
-                  );
-                })}
+        {premium ? (
+          <>
+            <section className="rounded-card bg-card p-5 shadow-card">
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 className="text-[16px] font-extrabold">Target khatam</h2>
               </div>
-              {kebiasaan.length > 0 && (
-                <ul className="mt-4">
-                  {kebiasaan.map((k) => {
-                    const item = KEBIASAAN.find((x) => x.kunci === k);
-                    if (!item) return null;
-                    const sudah = catatan.extras[k] === true;
+              {pengaturan ? (
+                <div className="mt-3">
+                  <p className="text-[13px] text-muted">Terkumpul <span className="font-semibold text-ink">{totalTilawah}</span> / {totalTarget} halaman</p>
+                  <p className="mt-1 text-[15px] font-extrabold text-ink">Perlu {perHari} halaman/hari</p>
+                  <p className="mt-1 text-[12px] text-muted">Sisa {sisaKhatam} halaman · target {target || "-"}</p>
+                  <button type="button" onClick={() => setTampilAtur((v) => !v)} className="mt-3 text-[13px] font-semibold text-primary underline decoration-primary/30 underline-offset-4">
+                    {tampilAtur ? "Tutup" : "Atur target"}
+                  </button>
+                  {tampilAtur && (
+                    <div className="mt-3 space-y-3">
+                      <div>
+                        <label htmlFor="target-tgl" className="text-[13px] font-semibold text-muted">Tanggal target</label>
+                        <input id="target-tgl" type="date" value={target} onChange={(e) => setTarget(e.target.value)} className="mt-2 min-h-12 w-full rounded-row border border-control bg-card px-3 text-[16px] text-ink" />
+                      </div>
+                      <div>
+                        <label htmlFor="target-hal" className="text-[13px] font-semibold text-muted">Total halaman</label>
+                        <input id="target-hal" type="number" min={1} max={2000} value={totalTarget} onChange={(e) => setTotalTarget(Number(e.target.value))} className="mt-2 min-h-12 w-full rounded-row border border-control bg-card px-3 text-[16px] text-ink" />
+                      </div>
+                      <button type="button" onClick={simpanTarget} className="inline-flex min-h-12 items-center justify-center rounded-full bg-primary px-5 text-[15px] font-bold text-white">Simpan target</button>
+                    </div>
+                  )}
+                </div>
+              ) : null}
+            </section>
+
+            <section className="rounded-card bg-card p-5 shadow-card">
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 className="text-[16px] font-extrabold">Kebiasaan tambahan</h2>
+              </div>
+              <div className="mt-3">
+                <p className="text-[12px] text-muted">Pilih kebiasaan yang ingin dicatat.</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {KEBIASAAN.map((k) => {
+                    const aktif = kebiasaan.includes(k.kunci);
                     return (
-                      <li key={k} className="flex items-stretch gap-3">
-                        <span aria-hidden="true" className="relative flex w-3 shrink-0 justify-center">
-                          <span className="absolute inset-y-0 border-l border-dashed border-dash" />
-                          <span className={`relative mt-4 size-3 rounded-full ${sudah ? "bg-amber ring-4 ring-amber-soft" : "border border-dash bg-card"}`} />
-                        </span>
-                        <button type="button" aria-pressed={sudah} onClick={() => toggleKebiasaan(k)} className="flex min-h-[50px] flex-1 items-center justify-between gap-3 rounded-row px-2 text-left transition-colors hover:bg-bg">
-                          <span className="min-w-0">
-                            <span className="block text-[15px] font-semibold">{item.nama}</span>
-                            <span className="block text-[12px] text-muted">{sudah ? "Sudah dicatat" : "Belum dicatat"}</span>
-                          </span>
-                          <span aria-hidden="true" className={`flex size-7 shrink-0 items-center justify-center rounded-full ${sudah ? "bg-primary text-white" : "border border-control text-transparent"}`}>
-                            <CheckIcon className="size-4" />
-                          </span>
-                        </button>
-                      </li>
+                      <button key={k.kunci} type="button" aria-pressed={aktif} onClick={() => ubahKebiasaanAktif(k.kunci)}
+                        className={`min-h-10 rounded-full border px-3 text-[13px] font-semibold transition-colors ${aktif ? "border-primary bg-partial text-[#0b3b24]" : "border-control bg-card text-muted"}`}>
+                        {k.nama}
+                      </button>
                     );
                   })}
-                </ul>
-              )}
+                </div>
+                {kebiasaan.length > 0 && (
+                  <ul className="mt-4">
+                    {kebiasaan.map((k) => {
+                      const item = KEBIASAAN.find((x) => x.kunci === k);
+                      if (!item) return null;
+                      const sudah = catatan.extras[k] === true;
+                      return (
+                        <li key={k} className="flex items-stretch gap-3">
+                          <span aria-hidden="true" className="relative flex w-3 shrink-0 justify-center">
+                            <span className="absolute inset-y-0 border-l border-dashed border-dash" />
+                            <span className={`relative mt-4 size-3 rounded-full ${sudah ? "bg-amber ring-4 ring-amber-soft" : "border border-dash bg-card"}`} />
+                          </span>
+                          <button type="button" aria-pressed={sudah} onClick={() => toggleKebiasaan(k)} className="flex min-h-[50px] flex-1 items-center justify-between gap-3 rounded-row px-2 py-2 text-left transition-colors hover:bg-bg">
+                            <span className="min-w-0">
+                              <span className="flex flex-wrap items-baseline gap-x-2">
+                                <span className="text-[15px] font-semibold">{item.nama}</span>
+                                <span className="text-[12px] text-muted">{sudah ? "Sudah dicatat" : "Belum dicatat"}</span>
+                              </span>
+                              <span className="mt-0.5 block text-[12px] leading-snug text-muted">{item.keterangan}</span>
+                            </span>
+                            <span aria-hidden="true" className={`flex size-7 shrink-0 items-center justify-center rounded-full ${sudah ? "bg-primary text-white" : "border border-control text-transparent"}`}>
+                              <CheckIcon className="size-4" />
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            </section>
+          </>
+        ) : (
+          <div className="space-y-2">
+            <div className="grid grid-cols-2 gap-3">
+              <section className="flex min-w-0 flex-col rounded-card bg-primary-dark p-4 shadow-card">
+                <span className="self-start rounded-full bg-amber px-2 py-0.5 text-[10px] font-bold text-ink">Premium</span>
+                <h2 className="mt-1 text-[15px] font-extrabold leading-snug text-white">Target khatam</h2>
+                <p className="mt-1 flex-1 text-[12px] leading-snug text-muted-on-dark">Atur target khatam dan kebutuhan halaman per hari.</p>
+                {lynkUrl && <a href={lynkUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-full bg-amber px-3 text-[13px] font-bold text-ink">Buka Premium</a>}
+              </section>
+              <section className="flex min-w-0 flex-col rounded-card bg-primary-dark p-4 shadow-card">
+                <span className="self-start rounded-full bg-amber px-2 py-0.5 text-[10px] font-bold text-ink">Premium</span>
+                <h2 className="mt-1 text-[15px] font-extrabold leading-snug text-white">Kebiasaan tambahan</h2>
+                <p className="mt-1 flex-1 text-[12px] leading-snug text-muted-on-dark">Catat tahajud, dhuha, dzikir, dan sedekah.</p>
+                {lynkUrl && <a href={lynkUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-full bg-amber px-3 text-[13px] font-bold text-ink">Buka Premium</a>}
+              </section>
             </div>
-          ) : (
-            <div className="mt-2">
-              <p className="text-[13px] text-muted">Catat kebiasaan seperti tahajud, dhuha, dzikir, dan sedekah.</p>
-              {lynkUrl && <a href={lynkUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-12 items-center justify-center rounded-full bg-primary px-5 text-[15px] font-bold text-white">Buka Premium</a>}
-            </div>
-          )}
-        </section>
+            <Link href="/klaim" className="inline-flex min-h-11 items-center text-[13px] font-semibold text-muted underline decoration-line underline-offset-4 transition-colors hover:text-ink">
+              Sudah beli? Klaim akses
+            </Link>
+          </div>
+        )}
 
-        <section className="rounded-card bg-card p-5 shadow-card md:col-span-2">
+        <section className="rounded-card bg-card p-5 shadow-card">
           <label
             htmlFor="catatan"
             className="text-[13px] font-semibold text-muted"
@@ -529,7 +552,7 @@ export default function HariIni({
           />
         </section>
 
-        <div className="min-h-5 md:col-span-2" aria-hidden="true" />
+        <div className="min-h-5" aria-hidden="true" />
       </div>
     </div>
   );

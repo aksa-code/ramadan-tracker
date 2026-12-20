@@ -73,14 +73,20 @@ Sudut bawah header 32px; kartu 20px; baris sholat dan input 16px; sel kalender 1
 - **Kartu Puasa:** judul, bar progres "12/30" (`primary` di atas `line`), tombol centang bulat di kanan.
 - **Timeline sholat:** titik amber 12px di kiri tersambung garis putus-putus `dash`; titik selesai diberi halo `amber-soft`. Tiap baris adalah satu `<button aria-pressed>` berisi kotak ikon 34px, nama, status ("Sudah dicatat" / "Belum dicatat"), dan lingkaran centang 28px (kosong: tepi `control`; terisi: `primary` dengan tanda centang putih).
 - **Stepper tilawah:** tombol − dan + berukuran 44px, tepi dan tanda `primary`, angka di tengah.
-- **Navigasi bawah:** 3 tab (Hari ini, Rekap, Akses); tab aktif bertinta `primary-dark`, bobot 800, titik amber di atasnya.
+- **Kebiasaan tambahan:** chip pilihan, lalu daftar baris `aria-pressed` dengan nama dan status di baris atas serta keterangan singkat di bawahnya: Tahajud minimal 2 rakaat kelipatan 2, Dhuha umumnya 2 sampai 12 rakaat, Rawatib sunnah sebelum dan sesudah sholat fardhu, Dzikir pagi setelah Subuh, Dzikir petang setelah Ashar, Sedekah sesuai kemampuan. Keterangan hanya teks; tidak ada kolom atau data tambahan yang disimpan.
+- **Navigasi:** di mobile, 3 tab (Hari ini, Rekap, Akses) menempel di bawah; tab aktif bertinta `primary-dark`, bobot 800, titik amber di atasnya. Di web, navigasi menjadi bar atas sticky dengan nama "Tracker Ramadan" dan 3 tautan pil; tautan aktif memakai `primary` dengan teks putih.
 - **Kalender 30 hari:** grid 6 kolom. Penuh `primary` (teks putih), sebagian `partial`, terlewat `missed`, hari ini `amber`, mendatang garis putus `dash`. Legenda tiga warna di atasnya.
-- **Kartu Premium:** latar `primary-dark`, teks putih, tombol amber "Buka Premium" (tinggi 48px).
+- **Kartu Premium:** latar `primary-dark`, teks putih, tombol amber "Buka Premium" (tinggi 48px). Di `/klaim`, akun gratis juga melihat tombol amber "Beli akses di Lynk" (tinggi minimal 44px) bila `NEXT_PUBLIC_LYNK_URL` tersedia.
 - **Layar Masuk:** header hijau berisi logo (bulan sabit amber di kotak `primary`) dan judul; kartu form menumpuk di bawah header (margin atas -40px); kartu "Gratis untuk mulai" di bawah.
+- **Tab segmented Rekap:** tiga tautan (Harian, Mingguan, Ramadan) di dalam header hijau, wadah pil `arc-track` dengan padding 4px dan celah 4px, tiap tautan tinggi 44px. Tab aktif berlatar putih dengan teks `primary-dark` bobot 800; tab lain `muted-on-dark` dengan hover `primary`.
+- **Grafik batang sholat:** 7 kolom untuk 7 hari terakhir; trek `bg` setinggi 96px bersudut 12px, batang `primary` setinggi proporsi sholat/5, angka sholat di atas dan nama hari 11px di bawah batang.
+- **Baris persentase:** nama sholat di kiri, persen tabular di kanan, bar `primary` setinggi 8px di atas trek `line` dengan lebar sesuai persen.
+- **Perkembangan hari ini (mingguan):** kartu `bg-amber` teks `ink` dengan judul dan satu kalimat motivasi. Pembanding memakai sholat lalu tilawah hari ini terhadap kemarin: naik, sama, atau turun; jika dua hari kosong, tautan menuju halaman Hari ini. Amber dipakai sebagai penanda "hari ini", sesuai fungsi aksen di token warna.
+- **Laporan PDF:** halaman web `/laporan` memakai header `primary-dark` membulat dengan tombol amber "Download PDF", lima kotak ringkasan (kartu pertama lebih menonjol dengan bar progres `primary`), tabel 30 baris di kartu putih dengan header `primary-dark` dan baris selang-seling `bg` dalam pembungkus `overflow-x-auto` minimum 680px, catatan harian bergaya timeline `dash` dengan titik amber, kotak tiga garis evaluasi, dan footer "Dibuat dengan Tracker Ramadan". Berkas PDF dibuat di browser dengan jsPDF: satu halaman A4 portrait 210×297mm, header `primary-dark`, lima kotak ringkasan, tabel 30 baris padat dengan ikon centang `partial`/`primary`, catatan harian maksimal 13 baris (dipotong dengan elipsis), tiga garis evaluasi, dan footer. Tidak ada dialog cetak browser.
 
 ## Layout
 
-Satu kolom, lebar acuan 390px, padding sisi 20px, jarak antar kartu 10-16px. Navigasi bawah menempel di dasar. Halaman boleh digulir bila konten lebih panjang dari layar.
+Satu kolom di semua ukuran layar. Konten dibatasi 1200px dan diberi padding samping 32px di tablet serta 48px di desktop, dengan susunan kartu mobile yang dilebarkan. Lebar acuan mobile 390px, padding sisi 20px, jarak antar kartu 10-16px. Navigasi mobile menempel di dasar; navigasi web menjadi bar atas sticky. Halaman boleh digulir bila konten lebih panjang dari layar.
 
 ## Aksesibilitas
 
@@ -93,7 +99,8 @@ Satu kolom, lebar acuan 390px, padding sisi 20px, jarak antar kartu 10-16px. Nav
 
 - Masuk: "Catat ibadahmu, hari demi hari." / "Kirim tautan masuk" / "Kami kirim tautan masuk ke emailmu. Tanpa kata sandi." / berhasil: "Tautan masuk sudah dikirim ke {email}. Buka email itu, lalu klik tautannya." / gagal: "Tautan gagal dikirim. Periksa alamat email, lalu coba lagi."
 - Hari ini: "Hari ke-{n} Ramadan" / "{x} dari 7 ibadah selesai" / "Sudah dicatat" / "Belum dicatat".
+- Di luar Ramadan: header memakai "Tracker Ibadah", badge beruntun 0, dan keterangan "Di luar Ramadan. Catatan hari ini tidak dihitung ke rekap Ramadan."
 - Rekap kosong (belum ada catatan): "Belum ada catatan. Mulai dari halaman Hari ini."
-- Gratis vs premium: "Gratis untuk mulai" / "Statistik lengkap dan ekspor data" / "Buka Premium".
+- Gratis vs premium: "Gratis untuk mulai" / "Statistik lengkap dan laporan PDF" / "Buka Premium".
 - Klaim Akses: "Masukkan kode pesanan dari Lynk" / berhasil: "Akses Premium aktif." / gagal: "Kode tidak ditemukan atau sudah dipakai."
 - Error umum: "Terjadi kesalahan. Coba lagi sebentar."
