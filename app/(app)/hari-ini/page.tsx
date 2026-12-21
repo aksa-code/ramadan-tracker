@@ -75,7 +75,7 @@ export default async function HariIniPage() {
   let kebiasaan: KunciKebiasaan[] = [];
   let totalTilawahAwal = 0;
 
-  if (premium && dalamRamadan) {
+  if (premium) {
     if (riwayat.error) throw new Error("Gagal memuat catatan hari ini.");
     // setRes error => schema-v2 belum dijalankan; pakai bawaan.
     pengaturan = normalisasiPengaturan(
