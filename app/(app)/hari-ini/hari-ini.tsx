@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import {
@@ -12,7 +13,7 @@ import {
 } from "@/lib/ibadah";
 import { simpanHariIni, simpanPengaturan } from "./actions";
 import { KEBIASAAN, type KunciKebiasaan, type PengaturanPremium } from "@/lib/ibadah";
-import WaktuSholat from "./waktu-sholat";
+const WaktuSholat = dynamic(() => import("./waktu-sholat"), { ssr: false });
 
 type StatusSimpan = "idle" | "saving" | "saved" | "error";
 
