@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import KolomSandi from "@/components/kolom-sandi";
 import Logo from "@/components/logo";
 import { createClient } from "@/lib/supabase/client";
 
@@ -63,19 +64,15 @@ export default function AturSandiForm() {
           >
             Kata sandi baru
           </label>
-          <input
+          <KolomSandi
             id="sandi-baru"
             name="sandi-baru"
-            type="password"
             autoComplete="new-password"
-            required
             value={sandi}
-            onChange={(event) => setSandi(event.target.value)}
-            aria-invalid={status === "error" ? true : undefined}
-            aria-describedby={
-              status === "error" ? "sandi-error" : "sandi-bantuan"
-            }
-            className="mt-2 min-h-12 w-full rounded-row border border-control bg-card px-3 text-[16px] text-ink"
+            onChange={setSandi}
+            invalid={status === "error"}
+            describedBy={status === "error" ? "sandi-error" : "sandi-bantuan"}
+            className="mt-2"
           />
           <p id="sandi-bantuan" className="mt-2 text-[12px] text-muted">
             Minimal {SANDI_MIN} karakter.

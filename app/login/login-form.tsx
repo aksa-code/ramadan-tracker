@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import KolomSandi from "@/components/kolom-sandi";
 import Logo from "@/components/logo";
 import { createClient } from "@/lib/supabase/client";
 
@@ -357,23 +358,22 @@ export default function LoginForm({ galatTautanAwal }: { galatTautanAwal: boolea
                         >
                           Kata sandi
                         </label>
-                        <input
+                        <KolomSandi
+                          key={mode}
                           id="sandi"
                           name="sandi"
-                          type="password"
                           autoComplete={
                             mode === "daftar"
                               ? "new-password"
                               : "current-password"
                           }
-                          required
                           value={sandi}
-                          onChange={(event) => setSandi(event.target.value)}
-                          aria-invalid={status === "error" ? true : undefined}
-                          aria-describedby={
+                          onChange={setSandi}
+                          invalid={status === "error"}
+                          describedBy={
                             status === "error" ? "form-error" : "sandi-bantuan"
                           }
-                          className="mt-2 min-h-12 w-full rounded-row border border-control bg-card px-3 text-[16px] text-ink"
+                          className="mt-2"
                         />
                         <p
                           id="sandi-bantuan"
