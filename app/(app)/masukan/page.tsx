@@ -11,8 +11,9 @@ export default async function MasukanPage() {
   await connection();
   const supabase = await createClient();
   const {
-    data: { user },
-  } = await supabase.auth.getUser();
+    data,
+  } = await supabase.auth.getClaims();
+  const user = data?.claims;
 
   if (!user) redirect("/login");
 

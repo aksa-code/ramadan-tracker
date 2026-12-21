@@ -13,8 +13,9 @@ export async function kirimMasukan(masukan: {
 }): Promise<HasilMasukan> {
   const supabase = await createClient();
   const {
-    data: { user },
-  } = await supabase.auth.getUser();
+    data,
+  } = await supabase.auth.getClaims();
+  const user = data?.claims;
 
   if (!user) {
     return { ok: false, pesan: "Sesi berakhir. Masuk lagi untuk mengirim." };
@@ -48,7 +49,7 @@ export async function kirimMasukan(masukan: {
   }
 
   const { error } = await supabase.from("feedback").insert({
-    user_id: user.id,
+    user_id: user.sub,
     jenis,
     pesan,
     nilai,

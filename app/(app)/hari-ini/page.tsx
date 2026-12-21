@@ -29,8 +29,9 @@ export default async function HariIniPage() {
   await connection();
   const supabase = await createClient();
   const {
-    data: { user },
-  } = await supabase.auth.getUser();
+    data,
+  } = await supabase.auth.getClaims();
+  const user = data?.claims;
 
   if (!user) redirect("/login");
 
@@ -40,18 +41,26 @@ export default async function HariIniPage() {
   const dalamRamadan = hariRamadan !== null;
   const batas30Hari = `${geserTanggal(hariIni, -30)}T00:00:00.000Z`;
 
-  const [logHariIni, riwayat, puasa, profil, totalHariRes, feedbackBaruRes] =
-    await Promise.all([
+  const [
+    logHariIni,
+    riwayat,
+    puasa,
+    profil,
+    totalHariRes,
+    feedbackBaruRes,
+    setRes,
+    allLogs,
+  ] = await Promise.all([
     supabase
       .from("daily_logs")
       .select("prayers,fasting,tilawah_pages,note")
-      .eq("user_id", user.id)
+      .eq("user_id", user.sub)
       .eq("log_date", hariIni)
       .maybeSingle(),
     supabase
       .from("daily_logs")
       .select("log_date,prayers,fasting,tilawah_pages,note")
-      .eq("user_id", user.id)
+      .eq("user_id", user.sub)
       .lt("log_date", hariIni)
       .gte("log_date", RAMADAN_MULAI)
       .lte("log_date", akhirRamadan)
@@ -60,24 +69,35 @@ export default async function HariIniPage() {
     supabase
       .from("daily_logs")
       .select("*", { count: "exact", head: true })
-      .eq("user_id", user.id)
+      .eq("user_id", user.sub)
       .eq("fasting", true)
       .gte("log_date", RAMADAN_MULAI)
       .lte("log_date", akhirRamadan),
     supabase
       .from("profiles")
       .select("is_premium")
-      .eq("id", user.id)
+      .eq("id", user.sub)
       .maybeSingle(),
     supabase
       .from("daily_logs")
       .select("log_date", { count: "exact", head: true })
-      .eq("user_id", user.id),
+      .eq("user_id", user.sub),
     supabase
       .from("feedback")
       .select("id", { count: "exact", head: true })
-      .eq("user_id", user.id)
+      .eq("user_id", user.sub)
       .gte("created_at", batas30Hari),
+    supabase
+      .from("user_settings")
+      .select("khatam_target_date,khatam_total_pages,kebiasaan")
+      .eq("user_id", user.sub)
+      .maybeSingle(),
+    supabase
+      .from("daily_logs")
+      .select("tilawah_pages")
+      .eq("user_id", user.sub)
+      .gte("log_date", RAMADAN_MULAI)
+      .lte("log_date", akhirRamadan),
   ]);
 
   const premium = !profil.error && profil.data?.is_premium === true;
@@ -86,19 +106,6 @@ export default async function HariIniPage() {
   let totalTilawahAwal = 0;
 
   if (premium) {
-    const [setRes, allLogs] = await Promise.all([
-      supabase
-        .from("user_settings")
-        .select("khatam_target_date,khatam_total_pages,kebiasaan")
-        .eq("user_id", user.id)
-        .maybeSingle(),
-      supabase
-        .from("daily_logs")
-        .select("tilawah_pages")
-        .eq("user_id", user.id)
-        .gte("log_date", RAMADAN_MULAI)
-        .lte("log_date", akhirRamadan),
-    ]);
     if (allLogs.error) throw new Error("Gagal memuat catatan hari ini.");
     // setRes error => schema-v2 belum dijalankan; pakai bawaan.
     pengaturan = normalisasiPengaturan(setRes.error ? {} : (setRes.data ?? {}), akhirRamadan);

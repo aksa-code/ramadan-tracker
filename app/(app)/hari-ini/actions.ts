@@ -20,8 +20,9 @@ export async function simpanHariIni(
 ): Promise<HasilSimpan> {
   const supabase = await createClient();
   const {
-    data: { user },
-  } = await supabase.auth.getUser();
+    data,
+  } = await supabase.auth.getClaims();
+  const user = data?.claims;
 
   if (!user) {
     return { ok: false, pesan: "Sesi berakhir. Masuk lagi untuk menyimpan." };
@@ -33,13 +34,13 @@ export async function simpanHariIni(
     const { data: profil } = await supabase
       .from("profiles")
       .select("is_premium")
-      .eq("id", user.id)
+      .eq("id", user.sub)
       .maybeSingle();
     if (profil?.is_premium !== true) extras = {};
   }
 
   const baris = {
-    user_id: user.id,
+    user_id: user.sub,
     log_date: tanggalHariIni(),
     prayers: catatan.prayers,
     fasting: catatan.fasting,
@@ -65,8 +66,9 @@ export async function simpanPengaturan(
 ): Promise<HasilSimpan> {
   const supabase = await createClient();
   const {
-    data: { user },
-  } = await supabase.auth.getUser();
+    data,
+  } = await supabase.auth.getClaims();
+  const user = data?.claims;
 
   if (!user) {
     return { ok: false, pesan: "Sesi berakhir. Masuk lagi untuk menyimpan." };
@@ -75,7 +77,7 @@ export async function simpanPengaturan(
   const { data: profil } = await supabase
     .from("profiles")
     .select("is_premium")
-    .eq("id", user.id)
+    .eq("id", user.sub)
     .maybeSingle();
   if (profil?.is_premium !== true) {
     return { ok: false, pesan: "Fitur ini khusus Premium." };
@@ -86,7 +88,7 @@ export async function simpanPengaturan(
 
   const { error } = await supabase.from("user_settings").upsert(
     {
-      user_id: user.id,
+      user_id: user.sub,
       khatam_target_date: pengaturan.khatam_target_date,
       khatam_total_pages: pengaturan.khatam_total_pages,
       kebiasaan,

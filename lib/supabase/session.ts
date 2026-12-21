@@ -28,10 +28,11 @@ export async function updateSession(request: NextRequest) {
     }
   );
 
-  // Pakai getUser(), bukan getSession(): getUser memverifikasi ke server Supabase.
+  // getClaims() memverifikasi JWT secara lokal (kunci asimetris), tanpa round-trip ke server Auth.
   const {
-    data: { user },
-  } = await supabase.auth.getUser();
+    data,
+  } = await supabase.auth.getClaims();
+  const user = data?.claims;
 
   const path = request.nextUrl.pathname;
   const privat = HALAMAN_PRIVAT.some(

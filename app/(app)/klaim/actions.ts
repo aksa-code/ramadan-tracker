@@ -11,8 +11,9 @@ export async function klaimAkses(
 ): Promise<HasilKlaim> {
   const supabase = await createClient();
   const {
-    data: { user },
-  } = await supabase.auth.getUser();
+    data: sesi,
+  } = await supabase.auth.getClaims();
+  const user = sesi?.claims;
 
   if (!user) {
     return { ok: false, pesan: "Sesi berakhir. Masuk lagi, lalu coba klaim." };

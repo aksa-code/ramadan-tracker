@@ -13,15 +13,16 @@ export default async function KlaimPage() {
   await connection();
   const supabase = await createClient();
   const {
-    data: { user },
-  } = await supabase.auth.getUser();
+    data,
+  } = await supabase.auth.getClaims();
+  const user = data?.claims;
 
   if (!user) redirect("/login");
 
   const { data: profil, error } = await supabase
     .from("profiles")
     .select("is_premium")
-    .eq("id", user.id)
+    .eq("id", user.sub)
     .maybeSingle();
 
   if (error) throw new Error("Gagal memuat status akses.");

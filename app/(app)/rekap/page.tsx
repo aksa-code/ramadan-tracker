@@ -138,8 +138,9 @@ export default async function RekapPage({
   await connection();
   const supabase = await createClient();
   const {
-    data: { user },
-  } = await supabase.auth.getUser();
+    data,
+  } = await supabase.auth.getClaims();
+  const user = data?.claims;
 
   if (!user) redirect("/login");
 
@@ -152,7 +153,7 @@ export default async function RekapPage({
   const profilRes = await supabase
     .from("profiles")
     .select("is_premium")
-    .eq("id", user.id)
+    .eq("id", user.sub)
     .maybeSingle();
 
   if (profilRes.error) {
@@ -171,7 +172,7 @@ export default async function RekapPage({
     const logsRes = await supabase
       .from("daily_logs")
       .select(KOLOM_LOG)
-      .eq("user_id", user.id)
+      .eq("user_id", user.sub)
       .gte("log_date", tanggalAwal)
       .lte("log_date", tanggalAkhir);
 
@@ -208,7 +209,7 @@ export default async function RekapPage({
   const logsRes = await supabase
     .from("daily_logs")
     .select(KOLOM_LOG)
-    .eq("user_id", user.id)
+    .eq("user_id", user.sub)
     .gte("log_date", tanggalAwal)
     .lte("log_date", tanggalAkhir);
 
@@ -237,12 +238,12 @@ export default async function RekapPage({
       supabase
         .from("user_settings")
         .select("khatam_target_date,khatam_total_pages,kebiasaan")
-        .eq("user_id", user.id)
+        .eq("user_id", user.sub)
         .maybeSingle(),
       supabase
         .from("daily_logs")
         .select("tilawah_pages,extras")
-        .eq("user_id", user.id)
+        .eq("user_id", user.sub)
         .gte("log_date", tanggalAwal)
         .lte("log_date", tanggalAkhir),
     ]);
@@ -250,7 +251,7 @@ export default async function RekapPage({
       ? (await supabase
           .from("daily_logs")
           .select("tilawah_pages")
-          .eq("user_id", user.id)
+          .eq("user_id", user.sub)
           .gte("log_date", tanggalAwal)
           .lte("log_date", tanggalAkhir)).data ?? []
       : (allRes.data ?? []);

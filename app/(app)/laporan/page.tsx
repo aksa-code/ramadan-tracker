@@ -34,15 +34,16 @@ export default async function LaporanPage({
   await connection();
   const supabase = await createClient();
   const {
-    data: { user },
-  } = await supabase.auth.getUser();
+    data,
+  } = await supabase.auth.getClaims();
+  const user = data?.claims;
 
   if (!user) redirect("/login");
 
   const profilRes = await supabase
     .from("profiles")
     .select("is_premium")
-    .eq("id", user.id)
+    .eq("id", user.sub)
     .maybeSingle();
 
   if (profilRes.error) {
@@ -74,7 +75,7 @@ export default async function LaporanPage({
   const logsRes = await supabase
     .from("daily_logs")
     .select("log_date,prayers,fasting,tilawah_pages,note")
-    .eq("user_id", user.id)
+    .eq("user_id", user.sub)
     .gte("log_date", tanggalAwal)
     .lte("log_date", tanggalAkhir)
     .order("log_date", { ascending: true });
