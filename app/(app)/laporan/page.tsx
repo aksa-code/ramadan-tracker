@@ -40,21 +40,6 @@ export default async function LaporanPage({
 
   if (!user) redirect("/login");
 
-  const profilRes = await supabase
-    .from("profiles")
-    .select("is_premium")
-    .eq("id", user.sub)
-    .maybeSingle();
-
-  if (profilRes.error) {
-    console.error("Gagal memuat profil laporan:", profilRes.error.code);
-    redirect("/rekap?tab=ramadan");
-  }
-
-  if (profilRes.data?.is_premium !== true) {
-    redirect("/rekap?tab=ramadan");
-  }
-
   const params = await searchParams;
   const mulaiParam = Array.isArray(params.mulai)
     ? params.mulai[0]
@@ -72,13 +57,29 @@ export default async function LaporanPage({
   const tanggalAwal = daftarTanggal[0];
   const tanggalAkhir = daftarTanggal[daftarTanggal.length - 1];
 
-  const logsRes = await supabase
-    .from("daily_logs")
-    .select("log_date,prayers,fasting,tilawah_pages,note")
-    .eq("user_id", user.sub)
-    .gte("log_date", tanggalAwal)
-    .lte("log_date", tanggalAkhir)
-    .order("log_date", { ascending: true });
+  const [profilRes, logsRes] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("is_premium")
+      .eq("id", user.sub)
+      .maybeSingle(),
+    supabase
+      .from("daily_logs")
+      .select("log_date,prayers,fasting,tilawah_pages,note")
+      .eq("user_id", user.sub)
+      .gte("log_date", tanggalAwal)
+      .lte("log_date", tanggalAkhir)
+      .order("log_date", { ascending: true }),
+  ]);
+
+  if (profilRes.error) {
+    console.error("Gagal memuat profil laporan:", profilRes.error.code);
+    redirect("/rekap?tab=ramadan");
+  }
+
+  if (profilRes.data?.is_premium !== true) {
+    redirect("/rekap?tab=ramadan");
+  }
 
   if (logsRes.error) {
     console.error("Gagal memuat catatan laporan:", logsRes.error.code);
