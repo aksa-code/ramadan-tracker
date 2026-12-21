@@ -97,7 +97,7 @@ export default function LoginForm({ galatTautanAwal }: { galatTautanAwal: boolea
 
     if (!POLA_EMAIL.test(emailBersih)) {
       setPesanError(
-        "Masukkan email yang benar, misalnya nama atau nama@email.com."
+        "Masukkan email yang benar, misalnya nama atau nama@gmail.com."
       );
       setStatus("error");
       return;
@@ -336,7 +336,7 @@ export default function LoginForm({ galatTautanAwal }: { galatTautanAwal: boolea
                       type="email"
                       inputMode="email"
                       autoComplete="email"
-                      placeholder="nama atau nama@email.com"
+                      placeholder="nama atau nama@gmail.com"
                       required
                       value={email}
                       onChange={(event) => setEmail(event.target.value)}
