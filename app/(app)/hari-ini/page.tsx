@@ -44,12 +44,10 @@ export default async function HariIniPage() {
   const [
     logHariIni,
     riwayat,
-    puasa,
     profil,
     totalHariRes,
     feedbackBaruRes,
     setRes,
-    allLogs,
   ] = await Promise.all([
     supabase
       .from("daily_logs")
@@ -66,13 +64,6 @@ export default async function HariIniPage() {
       .lte("log_date", akhirRamadan)
       .order("log_date", { ascending: false })
       .limit(60),
-    supabase
-      .from("daily_logs")
-      .select("*", { count: "exact", head: true })
-      .eq("user_id", user.sub)
-      .eq("fasting", true)
-      .gte("log_date", RAMADAN_MULAI)
-      .lte("log_date", akhirRamadan),
     supabase
       .from("profiles")
       .select("is_premium")
@@ -92,35 +83,33 @@ export default async function HariIniPage() {
       .select("khatam_target_date,khatam_total_pages,kebiasaan")
       .eq("user_id", user.sub)
       .maybeSingle(),
-    supabase
-      .from("daily_logs")
-      .select("tilawah_pages")
-      .eq("user_id", user.sub)
-      .gte("log_date", RAMADAN_MULAI)
-      .lte("log_date", akhirRamadan),
   ]);
 
+  const awal = normalisasiCatatan(logHariIni.error ? {} : (logHariIni.data ?? {}));
+  const riwayatAman = riwayat.error ? [] : (riwayat.data ?? []);
   const premium = !profil.error && profil.data?.is_premium === true;
   let pengaturan: PengaturanPremium | null = null;
   let kebiasaan: KunciKebiasaan[] = [];
   let totalTilawahAwal = 0;
 
   if (premium) {
-    if (allLogs.error) throw new Error("Gagal memuat catatan hari ini.");
+    if (riwayat.error) throw new Error("Gagal memuat catatan hari ini.");
     // setRes error => schema-v2 belum dijalankan; pakai bawaan.
     pengaturan = normalisasiPengaturan(setRes.error ? {} : (setRes.data ?? {}), akhirRamadan);
     kebiasaan = setRes.error ? [] : normalisasiKebiasaan(setRes.data?.kebiasaan);
-    totalTilawahAwal = (allLogs.data ?? []).reduce((t, r) => {
+    totalTilawahAwal = riwayatAman.reduce((t, r) => {
       const n = typeof r.tilawah_pages === "number" ? r.tilawah_pages : 0;
       return t + Math.max(0, Math.trunc(n));
-    }, 0);
+    }, awal.tilawah_pages);
   }
 
-  const awal = normalisasiCatatan(logHariIni.error ? {} : (logHariIni.data ?? {}));
-  const tanggalAktif = (riwayat.error ? [] : (riwayat.data ?? []))
+  const tanggalAktif = riwayatAman
     .filter((baris) => adaAktivitas(normalisasiCatatan(baris)))
     .map((baris) => baris.log_date as string);
   const streakSebelum = hitungStreak(tanggalAktif, geserTanggal(hariIni, -1));
+  const puasaAwal =
+    riwayatAman.filter((baris) => baris.fasting === true).length +
+    (dalamRamadan && awal.fasting ? 1 : 0);
 
   const layakMasukan =
     !totalHariRes.error &&
@@ -135,7 +124,7 @@ export default async function HariIniPage() {
         hariRamadan={hariRamadan}
         label={labelTanggal(hariIni)}
         streakSebelum={streakSebelum}
-        puasaAwal={puasa.error ? 0 : (puasa.count ?? 0)}
+        puasaAwal={puasaAwal}
         dalamRamadan={dalamRamadan}
         premium={premium}
         pengaturan={pengaturan}
