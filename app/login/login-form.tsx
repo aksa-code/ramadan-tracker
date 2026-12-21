@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import KolomSandi from "@/components/kolom-sandi";
 import Logo from "@/components/logo";
 import { createClient } from "@/lib/supabase/client";
@@ -80,6 +80,13 @@ export default function LoginForm({ galatTautanAwal }: { galatTautanAwal: boolea
   const [pesanError, setPesanError] = useState("");
   const [bisaKirimUlang, setBisaKirimUlang] = useState(false);
   const [galatTautan, setGalatTautan] = useState(galatTautanAwal);
+  const inputEmailRef = useRef<HTMLInputElement>(null);
+
+  function tambahGmail() {
+    const dasar = email.trim();
+    if (dasar.length > 0) setEmail(`${dasar}@gmail.com`);
+    inputEmailRef.current?.focus();
+  }
 
   function gantiMode(baru: Mode) {
     setMode(baru);
@@ -307,6 +314,7 @@ export default function LoginForm({ galatTautanAwal }: { galatTautanAwal: boolea
                     </label>
                     <div className="relative mt-2">
                       <input
+                        ref={inputEmailRef}
                         id="email"
                         name="email"
                         type="email"
@@ -328,12 +336,14 @@ export default function LoginForm({ galatTautanAwal }: { galatTautanAwal: boolea
                         }`}
                       />
                       {!email.includes("@") && (
-                        <span
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-y-1 right-1 flex select-none items-center rounded-[12px] bg-primary px-3 text-[14px] font-semibold text-white"
+                        <button
+                          type="button"
+                          onClick={tambahGmail}
+                          aria-label="Tambahkan @gmail.com"
+                          className="absolute inset-y-0.5 right-0.5 flex select-none items-center rounded-[14px] bg-primary px-3 text-[14px] font-semibold text-white transition-colors hover:bg-primary-dark"
                         >
                           @gmail.com
-                        </span>
+                        </button>
                       )}
                       <p id="email-domain" className="sr-only">
                         Tanpa domain, @gmail.com ditambahkan otomatis.
