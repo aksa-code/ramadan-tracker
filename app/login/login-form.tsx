@@ -27,7 +27,7 @@ function pesanGagal(
     teks.includes("invalid login credentials") ||
     teks.includes("invalid_credentials")
   ) {
-    return "Email atau kata sandi salah.";
+    return "Email atau kata sandi salah. Kalau belum pernah membuat kata sandi, pakai Lupa kata sandi? untuk mengaturnya.";
   }
   if (
     teks.includes("email not confirmed") ||
@@ -116,7 +116,6 @@ export default function LoginForm({ galatTautanAwal }: { galatTautanAwal: boolea
         password: sandi,
       });
       if (error) {
-        console.error("signInWithPassword gagal:", error);
         setPesanError(pesanGagal(error, "Gagal masuk. Coba lagi."));
         setBisaKirimUlang(perluVerifikasi(error));
         setStatus("error");
@@ -134,7 +133,6 @@ export default function LoginForm({ galatTautanAwal }: { galatTautanAwal: boolea
         options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
       });
       if (error) {
-        console.error("signUp gagal:", error);
         setPesanError(pesanGagal(error, "Gagal mendaftar. Coba lagi."));
         setStatus("error");
         return;
@@ -142,6 +140,13 @@ export default function LoginForm({ galatTautanAwal }: { galatTautanAwal: boolea
       if (data.session) {
         router.replace("/hari-ini");
         router.refresh();
+        return;
+      }
+      if (data.user?.identities?.length === 0) {
+        setPesanError(
+          "Email ini sudah terdaftar. Silakan masuk, atau pakai Lupa kata sandi? kalau belum pernah membuat kata sandi."
+        );
+        setStatus("error");
         return;
       }
       setStatus("cek-email");
@@ -152,7 +157,6 @@ export default function LoginForm({ galatTautanAwal }: { galatTautanAwal: boolea
       redirectTo: `${window.location.origin}/auth/reset`,
     });
     if (error) {
-      console.error("resetPasswordForEmail gagal:", error);
       setPesanError(
         pesanGagal(error, "Tautan atur ulang gagal dikirim. Coba lagi.")
       );
