@@ -15,8 +15,9 @@ Lihat `.env.example`:
 - `PING_SECRET` (untuk `/api/ping`)
 
 ## Pengaturan Supabase
-1. **Site URL & Redirect URLs**: di Authentication > URL Configuration, isi Site URL dengan domain aplikasi dan tambahkan `<domain>/auth/callback` ke Redirect URLs.
-2. **SMTP sendiri**: atur Custom SMTP di Project Settings > Authentication agar email masuk tidak terkena batas bawaan.
+1. **Site URL & Redirect URLs**: di Authentication > URL Configuration, isi Site URL dengan domain aplikasi dan tambahkan `<domain>/auth/callback` serta `<domain>/auth/reset` ke Redirect URLs.
+2. **Provider Email**: aktifkan Email di Authentication > Providers dan biarkan **Confirm email** menyala agar email pengguna terverifikasi (dipakai untuk mencocokkan premium). Pengguna lama yang masih pakai magic link bisa memakai "Lupa kata sandi?" untuk membuat kata sandi.
+3. **SMTP sendiri**: login tidak lagi mengirim email; email hanya dikirim saat verifikasi pendaftaran dan atur ulang kata sandi. Atur Custom SMTP (gratis, misalnya Brevo atau Resend) agar kedua email itu tidak terkena batas bawaan Supabase (2 email/jam).
 3. **Rate Limits**: sesuaikan batas di Authentication > Rate Limits sesuai kebutuhan trafik.
 4. **Peringatan Supabase Free**: proyek Free dijeda otomatis setelah 7 hari tanpa aktivitas dan tidak memiliki backup otomatis. Jalankan `npm run backup` secara berkala.
 

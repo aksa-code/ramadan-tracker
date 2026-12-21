@@ -98,7 +98,7 @@ Satu kolom di semua ukuran layar. Konten dibatasi 1200px dan diberi padding samp
 
 ## Keadaan dan microcopy
 
-- Masuk: "Catat ibadahmu, hari demi hari." / "Kirim tautan masuk" / "Kami kirim tautan masuk ke emailmu. Tanpa kata sandi." / berhasil: "Tautan masuk sudah dikirim ke {email}. Buka email itu, lalu klik tautannya." / gagal: "Tautan gagal dikirim. Periksa alamat email, lalu coba lagi."
+- Masuk: "Catat ibadahmu, hari demi hari." / "Masuk ke akunmu" / "Masuk" / "Belum punya akun? Daftar" / lupa: "Lupa kata sandi?" / verifikasi: "Tautan verifikasi dikirim ke {email}. Buka email itu, lalu klik tautannya untuk masuk." / gagal: "Email atau kata sandi salah."
 - Hari ini: "Hari ke-{n} Ramadan" / "{x} dari 7 ibadah selesai" / "Sudah dicatat" / "Belum dicatat".
 - Di luar Ramadan: header memakai "Tracker Ibadah", badge beruntun 0, dan keterangan "Di luar Ramadan. Catatan hari ini tidak dihitung ke rekap Ramadan."
 - Rekap kosong (belum ada catatan): "Belum ada catatan. Mulai dari halaman Hari ini."

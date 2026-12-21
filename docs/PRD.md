@@ -16,7 +16,7 @@ Produk ini adalah web app mobile-first untuk mencatat sholat 5 waktu, puasa, til
 
 ## 3. Cerita pengguna utama
 
-1. Sebagai pengguna baru, saya ingin masuk lewat tautan email agar tidak perlu mengingat kata sandi.
+1. Sebagai pengguna baru, saya ingin mendaftar dan masuk dengan email dan kata sandi tanpa menunggu tautan email setiap kali login.
 2. Sebagai pengguna harian, saya ingin mencatat sholat, puasa, tilawah, dan catatan dari HP dalam kurang dari satu menit.
 3. Sebagai pengguna, saya ingin melihat rekap dan streak agar tahu konsistensi saya tanpa merasa dihakimi.
 4. Sebagai pembeli, saya ingin akses premium aktif otomatis atau lewat kode pesanan agar tidak perlu menghubungi admin.
@@ -28,15 +28,16 @@ Hasil pemeriksaan repo pada 11 Desember 2026: proyek masih scaffold `create-next
 
 ## 5. Fitur MVP dan kriteria selesai
 
-### F1. Login magic link
+### F1. Login email dan kata sandi
 
-Pengguna memasukkan email, menerima tautan, lalu masuk ke `/hari-ini`.
+Pengguna mendaftar dengan email dan kata sandi, memverifikasi email, lalu masuk ke `/hari-ini`. Login berikutnya cukup memakai email dan kata sandi.
 
 Selesai jika:
-- Email tidak valid menampilkan pesan di form dan tidak mengirim permintaan.
-- Email valid menampilkan konfirmasi kirim.
-- Tautan membuat sesi dan mengarah ke `/hari-ini`.
-- Tautan kedaluwarsa atau sudah dipakai menampilkan pesan dan cara minta tautan baru.
+- Email tidak valid atau kata sandi kosong menampilkan pesan di form dan tidak mengirim permintaan.
+- Pendaftaran mengirim tautan verifikasi; setelah diklik, sesi dibuat dan pengguna diarahkan ke `/hari-ini`.
+- Pengguna yang emailnya belum terverifikasi mendapat pesan dan bisa meminta kirim ulang email verifikasi.
+- Lupa kata sandi mengirim tautan atur ulang; pengguna bisa menyimpan kata sandi baru lalu masuk.
+- Tautan verifikasi atau atur ulang yang kedaluwarsa/sudah dipakai menampilkan pesan dan cara meminta tautan baru.
 - Halaman aplikasi menolak pengguna tanpa sesi.
 - Logout menghapus sesi.
 - Email yang dipakai untuk mencocokkan premium harus email terverifikasi.
@@ -140,7 +141,7 @@ Mode terang saja untuk MVP. Tema tambahan/gelap di luar cakupan.
 
 ## 8. Keamanan dan privasi
 
-- Autentikasi hanya lewat magic link Supabase. HTTPS dan cookie aman lewat `@supabase/ssr`.
+- Autentikasi lewat email dan kata sandi Supabase dengan verifikasi email wajib. HTTPS dan cookie aman lewat `@supabase/ssr`.
 - RLS aktif di semua tabel; setiap baris terikat ke `auth.uid()`. Service role hanya di server.
 - Webhook memakai secret server, signature, perbandingan waktu konstan, idempotensi, dan penolakan 401.
 - Klaim dibatasi lajunya dan memakai pesan error umum untuk mencegah enumerasi kode.
