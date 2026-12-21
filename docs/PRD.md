@@ -16,10 +16,10 @@ Produk ini adalah web app mobile-first untuk mencatat sholat 5 waktu, puasa, til
 
 ## 3. Cerita pengguna utama
 
-1. Sebagai pengguna baru, saya ingin mendaftar dan masuk dengan email dan kata sandi tanpa menunggu tautan email setiap kali login.
+1. Sebagai pengguna baru, saya ingin mendaftar dan langsung masuk dengan email dan kata sandi tanpa menunggu email.
 2. Sebagai pengguna harian, saya ingin mencatat sholat, puasa, tilawah, dan catatan dari HP dalam kurang dari satu menit.
 3. Sebagai pengguna, saya ingin melihat rekap dan streak agar tahu konsistensi saya tanpa merasa dihakimi.
-4. Sebagai pembeli, saya ingin akses premium aktif otomatis atau lewat kode pesanan agar tidak perlu menghubungi admin.
+4. Sebagai pembeli, saya ingin akses premium aktif lewat kode pesanan agar tidak perlu menghubungi admin.
 5. Sebagai pengguna premium, saya ingin membuat laporan PDF agar catatan saya tidak terkunci di aplikasi.
 
 ## 4. Kondisi teknis saat ini
@@ -30,17 +30,15 @@ Hasil pemeriksaan repo pada 11 Desember 2026: proyek masih scaffold `create-next
 
 ### F1. Login email dan kata sandi
 
-Pengguna mendaftar dengan email dan kata sandi, memverifikasi email, lalu masuk ke `/hari-ini`. Login berikutnya cukup memakai email dan kata sandi.
+Pengguna mendaftar dengan email dan kata sandi, langsung masuk ke `/hari-ini`, dan login berikutnya cukup memakai email dan kata sandi. Tidak ada email verifikasi atau tautan reset di form; reset kata sandi dilakukan pemilik lewat Admin API atau tautan pemulihan dari dashboard Supabase (tautan pemulihan mengarah ke `/auth/reset` lalu `/atur-sandi`).
 
 Selesai jika:
 - Email tidak valid atau kata sandi kosong menampilkan pesan di form dan tidak mengirim permintaan.
-- Pendaftaran mengirim tautan verifikasi; setelah diklik, sesi dibuat dan pengguna diarahkan ke `/hari-ini`.
-- Pengguna yang emailnya belum terverifikasi mendapat pesan dan bisa meminta kirim ulang email verifikasi.
-- Lupa kata sandi mengirim tautan atur ulang; pengguna bisa menyimpan kata sandi baru lalu masuk.
-- Tautan verifikasi atau atur ulang yang kedaluwarsa/sudah dipakai menampilkan pesan dan cara meminta tautan baru.
+- Nama pengguna tanpa domain dilengkapi otomatis menjadi `@gmail.com`; email dengan domain lain tetap dipakai apa adanya.
+- Pendaftaran langsung membuat sesi dan mengarah ke `/hari-ini` tanpa mengirim email.
 - Halaman aplikasi menolak pengguna tanpa sesi.
 - Logout menghapus sesi.
-- Email yang dipakai untuk mencocokkan premium harus email terverifikasi.
+- Email tidak diverifikasi; karena itu premium tidak diaktifkan otomatis lewat email, hanya lewat kode pesanan dan email checkout di `/klaim`.
 
 ### F2. Halaman Hari ini
 
@@ -93,9 +91,8 @@ Selesai jika:
 - Signature salah menghasilkan 401 dan tidak menulis data. Metode selain POST dijawab 405.
 - `message_id` yang sama tidak menggandakan pesanan atau akses.
 - Event yang tidak dikenal dijawab 200 dan diabaikan.
-- Email pembelian yang sama dengan email pengguna terverifikasi mengaktifkan premium otomatis.
-- Jika pengguna belum ada, pesanan disimpan sebagai pending dan aktif saat pengguna pertama kali masuk dengan email yang sama.
-- Jika email tidak cocok, `refId` menjadi kode klaim sekali pakai.
+- Pembelian disimpan sebagai pending; premium tidak diaktifkan otomatis lewat email.
+- `refId` menjadi kode klaim sekali pakai untuk pembeli yang mencocokkan email checkout di `/klaim`.
 - Merchant key hanya ada di server.
 
 ### F6. Pembeda gratis dan premium
@@ -133,15 +130,13 @@ Mode terang saja untuk MVP. Tema tambahan/gelap di luar cakupan.
 1. Pengguna membuka halaman premium dan diarahkan ke Lynk.id.
 2. Setelah bayar, Lynk.id mengirim webhook ke `/api/lynk-webhook`.
 3. Server memverifikasi signature, menolak jika tidak cocok, lalu menyimpan pesanan berdasarkan `message_id` dan `refId`.
-4. Server mencocokkan email pembelian dengan email pengguna terverifikasi.
-5. Jika cocok, premium aktif otomatis. Jika belum ada akun, pesanan menunggu dan aktif saat akun dengan email itu dibuat.
-6. Jika tidak cocok, pengguna login lalu membuka `/klaim` dan memasukkan `refId`. Kode dipakai sekali.
-7. Kiriman ulang atau replay tidak mengubah apa pun.
-8. Refund dan chargeback belum ditangani di MVP (lihat Pertanyaan terbuka).
+4. Pengguna login lalu membuka `/klaim` dan memasukkan `refId` beserta email checkout. Kode dipakai sekali.
+5. Kiriman ulang atau replay tidak mengubah apa pun.
+6. Refund dan chargeback belum ditangani di MVP (lihat Pertanyaan terbuka).
 
 ## 8. Keamanan dan privasi
 
-- Autentikasi lewat email dan kata sandi Supabase dengan verifikasi email wajib. HTTPS dan cookie aman lewat `@supabase/ssr`.
+- Autentikasi lewat email dan kata sandi Supabase tanpa verifikasi email agar tidak bergantung pada batas kirim email. HTTPS dan cookie aman lewat `@supabase/ssr`.
 - RLS aktif di semua tabel; setiap baris terikat ke `auth.uid()`. Service role hanya di server.
 - Webhook memakai secret server, signature, perbandingan waktu konstan, idempotensi, dan penolakan 401.
 - Klaim dibatasi lajunya dan memakai pesan error umum untuk mencegah enumerasi kode.

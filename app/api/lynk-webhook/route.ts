@@ -62,7 +62,7 @@ export async function POST(req: Request) {
   const emailNorm = parsed.data.email
     ? parsed.data.email.trim().toLowerCase()
     : null;
-  // TODO: jika payload tidak memuat email, pembelian tersimpan tanpa email dan tidak bisa diklaim otomatis/manual.
+  // TODO: jika payload tidak memuat email, pembelian tersimpan tanpa email dan tidak bisa diklaim lewat /klaim.
 
   const { data: inserted, error: insErr } = await supabase
     .from("purchases")
@@ -73,7 +73,7 @@ export async function POST(req: Request) {
       amount: parsed.data.amount,
       product: parsed.data.product,
     })
-    .select("id,email")
+    .select("id")
     .maybeSingle();
   if (insErr) {
     if (insErr.code === "23505") return NextResponse.json({ ok: true });
@@ -82,22 +82,6 @@ export async function POST(req: Request) {
   }
   if (!inserted) {
     return NextResponse.json({ ok: false }, { status: 500 });
-  }
-
-  if (emailNorm) {
-    try {
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("id")
-        .eq("email", emailNorm)
-        .maybeSingle();
-      if (profile?.id) {
-        await supabase.from("profiles").update({ is_premium: true }).eq("id", profile.id);
-        await supabase.from("purchases").update({ claimed_by: profile.id }).eq("id", inserted.id);
-      }
-    } catch {
-      // pembelian sudah tersimpan; biarkan diklaim manual lewat /klaim
-    }
   }
 
   return NextResponse.json({ ok: true });
