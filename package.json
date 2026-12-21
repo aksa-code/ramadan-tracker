@@ -12,7 +12,8 @@
     "check:laporan": "node scripts/check-laporan.mjs",
     "check:lynk": "node scripts/check-lynk.mjs",
     "check:waktu-sholat": "node scripts/check-waktu-sholat.mjs",
-    "backup": "node scripts/backup.mjs"
+    "backup": "node scripts/backup.mjs",
+    "set-password": "node --env-file=.env.local scripts/set-password.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
