@@ -168,15 +168,48 @@ export default async function RekapPage({
   const premium = profilRes.data?.is_premium === true;
   const lynkUrl = process.env.NEXT_PUBLIC_LYNK_URL?.trim() || "";
 
-  if (tab === "harian" || (tab === "mingguan" && premium)) {
-    const logsRes = await supabase
-      .from("daily_logs")
-      .select(KOLOM_LOG)
-      .eq("user_id", user.sub)
-      .gte("log_date", tanggalAwal)
-      .lte("log_date", tanggalAkhir);
+  if (tab === "mingguan" && !premium) {
+    return (
+      <KerangkaRekap tab={tab}>
+        <MingguanTerkunci lynkUrl={lynkUrl} />
+      </KerangkaRekap>
+    );
+  }
 
-    if (logsRes.error) {
+  const logsRes =
+    tab === "ramadan" && premium
+      ? await supabase
+          .from("daily_logs")
+          .select("log_date,prayers,fasting,tilawah_pages,note,extras")
+          .eq("user_id", user.sub)
+          .gte("log_date", tanggalAwal)
+          .lte("log_date", tanggalAkhir)
+      : await supabase
+          .from("daily_logs")
+          .select(KOLOM_LOG)
+          .eq("user_id", user.sub)
+          .gte("log_date", tanggalAwal)
+          .lte("log_date", tanggalAkhir);
+
+  let barisLog = (logsRes.data ?? []) as BarisLog[];
+  if (logsRes.error) {
+    if (tab === "ramadan" && premium) {
+      const ulang = await supabase
+        .from("daily_logs")
+        .select(KOLOM_LOG)
+        .eq("user_id", user.sub)
+        .gte("log_date", tanggalAwal)
+        .lte("log_date", tanggalAkhir);
+      if (ulang.error) {
+        console.error("Gagal memuat catatan rekap:", ulang.error.code);
+        return (
+          <KerangkaRekap tab={tab}>
+            <KartuGagalMuat />
+          </KerangkaRekap>
+        );
+      }
+      barisLog = (ulang.data ?? []) as BarisLog[];
+    } else {
       console.error("Gagal memuat catatan rekap:", logsRes.error.code);
       return (
         <KerangkaRekap tab={tab}>
@@ -184,9 +217,11 @@ export default async function RekapPage({
         </KerangkaRekap>
       );
     }
+  }
 
-    const logs = ((logsRes.data ?? []) as BarisLog[]).map(keLogRekap);
+  const logs = barisLog.map(keLogRekap);
 
+  if (tab !== "ramadan") {
     return (
       <KerangkaRekap tab={tab}>
         {tab === "harian" ? (
@@ -198,32 +233,6 @@ export default async function RekapPage({
     );
   }
 
-  if (tab === "mingguan") {
-    return (
-      <KerangkaRekap tab={tab}>
-        <MingguanTerkunci lynkUrl={lynkUrl} />
-      </KerangkaRekap>
-    );
-  }
-
-  const logsRes = await supabase
-    .from("daily_logs")
-    .select(KOLOM_LOG)
-    .eq("user_id", user.sub)
-    .gte("log_date", tanggalAwal)
-    .lte("log_date", tanggalAkhir);
-
-  if (logsRes.error) {
-    console.error("Gagal memuat catatan Ramadan:", logsRes.error.code);
-    return (
-      <KerangkaRekap tab={tab}>
-        <KartuGagalMuat />
-      </KerangkaRekap>
-    );
-  }
-
-  const logs = ((logsRes.data ?? []) as BarisLog[]).map(keLogRekap);
-
   let khatam: {
     target: string;
     total: number;
@@ -234,37 +243,17 @@ export default async function RekapPage({
   let kebiasaanRingkas: { nama: string; jumlah: number }[] = [];
 
   if (premium) {
-    const [setRes, allRes] = await Promise.all([
-      supabase
-        .from("user_settings")
-        .select("khatam_target_date,khatam_total_pages,kebiasaan")
-        .eq("user_id", user.sub)
-        .maybeSingle(),
-      supabase
-        .from("daily_logs")
-        .select("tilawah_pages,extras")
-        .eq("user_id", user.sub)
-        .gte("log_date", tanggalAwal)
-        .lte("log_date", tanggalAkhir),
-    ]);
-    const allRows = allRes.error
-      ? (await supabase
-          .from("daily_logs")
-          .select("tilawah_pages")
-          .eq("user_id", user.sub)
-          .gte("log_date", tanggalAwal)
-          .lte("log_date", tanggalAkhir)).data ?? []
-      : (allRes.data ?? []);
+    const { data: setData, error: setErr } = await supabase
+      .from("user_settings")
+      .select("khatam_target_date,khatam_total_pages,kebiasaan")
+      .eq("user_id", user.sub)
+      .maybeSingle();
     const pengaturan = normalisasiPengaturan(
-      setRes.error ? {} : (setRes.data ?? {}),
+      setErr ? {} : (setData ?? {}),
       tanggalAkhir
     );
-    const kebiasaan = setRes.error
-      ? []
-      : normalisasiKebiasaan(setRes.data?.kebiasaan);
-    const semua = (
-      allRows as { tilawah_pages?: unknown; extras?: unknown }[]
-    ).map((r) => ({
+    const kebiasaan = setErr ? [] : normalisasiKebiasaan(setData?.kebiasaan);
+    const semua = barisLog.map((r) => ({
       halaman:
         typeof r.tilawah_pages === "number"
           ? Math.max(0, Math.trunc(r.tilawah_pages))
