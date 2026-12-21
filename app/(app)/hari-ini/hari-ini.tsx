@@ -12,6 +12,7 @@ import {
 } from "@/lib/ibadah";
 import { simpanHariIni, simpanPengaturan } from "./actions";
 import { KEBIASAAN, type KunciKebiasaan, type PengaturanPremium } from "@/lib/ibadah";
+import WaktuSholat from "./waktu-sholat";
 
 type StatusSimpan = "idle" | "saving" | "saved" | "error";
 
@@ -318,6 +319,8 @@ export default function HariIni({
       </div>
 
       <div className="space-y-4 px-5 pt-4 lg:px-0 lg:pt-0">
+        <WaktuSholat />
+
         <section className="rounded-card bg-card p-5 shadow-card">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">

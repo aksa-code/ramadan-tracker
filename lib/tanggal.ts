@@ -5,18 +5,33 @@ export const LABEL_RAMADAN = "Ramadan 1448 H";
 
 const MS_PER_HARI = 86_400_000;
 
-export function tanggalHariIni(): string {
-  const bagian = new Intl.DateTimeFormat("en-CA", {
-    timeZone: ZONA_WAKTU,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date());
+const formatterTanggal = new Map<string, Intl.DateTimeFormat>();
+
+function formatterTanggalUntuk(zonaWaktu: string): Intl.DateTimeFormat {
+  let formatter = formatterTanggal.get(zonaWaktu);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat("en-CA", {
+      timeZone: zonaWaktu,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    });
+    formatterTanggal.set(zonaWaktu, formatter);
+  }
+  return formatter;
+}
+
+export function tanggalDiZona(zonaWaktu: string, saat: Date = new Date()): string {
+  const bagian = formatterTanggalUntuk(zonaWaktu).formatToParts(saat);
 
   const ambil = (jenis: string) =>
     bagian.find((item) => item.type === jenis)?.value ?? "";
 
   return `${ambil("year")}-${ambil("month")}-${ambil("day")}`;
+}
+
+export function tanggalHariIni(): string {
+  return tanggalDiZona(ZONA_WAKTU);
 }
 
 function keTanggalUtc(tanggal: string): number {

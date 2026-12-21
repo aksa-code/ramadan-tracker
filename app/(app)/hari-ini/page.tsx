@@ -38,8 +38,10 @@ export default async function HariIniPage() {
   const akhirRamadan = geserTanggal(RAMADAN_MULAI, DURASI_RAMADAN - 1);
   const hariRamadan = hariKeRamadan(hariIni);
   const dalamRamadan = hariRamadan !== null;
+  const batas30Hari = `${geserTanggal(hariIni, -30)}T00:00:00.000Z`;
 
-  const [logHariIni, riwayat, puasa, profil] = await Promise.all([
+  const [logHariIni, riwayat, puasa, profil, totalHariRes, feedbackBaruRes] =
+    await Promise.all([
     supabase
       .from("daily_logs")
       .select("prayers,fasting,tilawah_pages,note")
@@ -67,6 +69,15 @@ export default async function HariIniPage() {
       .select("is_premium")
       .eq("id", user.id)
       .maybeSingle(),
+    supabase
+      .from("daily_logs")
+      .select("log_date", { count: "exact", head: true })
+      .eq("user_id", user.id),
+    supabase
+      .from("feedback")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", user.id)
+      .gte("created_at", batas30Hari),
   ]);
 
   const premium = !profil.error && profil.data?.is_premium === true;
@@ -104,18 +115,6 @@ export default async function HariIniPage() {
     .map((baris) => baris.log_date as string);
   const streakSebelum = hitungStreak(tanggalAktif, geserTanggal(hariIni, -1));
 
-  const batas30Hari = `${geserTanggal(hariIni, -30)}T00:00:00.000Z`;
-  const [totalHariRes, feedbackBaruRes] = await Promise.all([
-    supabase
-      .from("daily_logs")
-      .select("log_date", { count: "exact", head: true })
-      .eq("user_id", user.id),
-    supabase
-      .from("feedback")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", user.id)
-      .gte("created_at", batas30Hari),
-  ]);
   const layakMasukan =
     !totalHariRes.error &&
     (totalHariRes.count ?? 0) >= 5 &&
