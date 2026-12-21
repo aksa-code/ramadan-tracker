@@ -12,6 +12,12 @@ type Status = "idle" | "loading" | "cek-email" | "error";
 const POLA_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const SANDI_MIN = 6;
 
+function lengkapiEmail(nilai: string) {
+  const bersih = nilai.trim();
+  if (!bersih || bersih.includes("@")) return bersih;
+  return `${bersih}@gmail.com`;
+}
+
 function pesanGagal(
   error: { code?: string; status?: number; message: string },
   bawaan: string
@@ -87,13 +93,16 @@ export default function LoginForm({ galatTautanAwal }: { galatTautanAwal: boolea
   async function kirim(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setGalatTautan(false);
-    const emailBersih = email.trim();
+    const emailBersih = lengkapiEmail(email);
 
     if (!POLA_EMAIL.test(emailBersih)) {
-      setPesanError("Masukkan email yang benar, misalnya nama@email.com.");
+      setPesanError(
+        "Masukkan email yang benar, misalnya nama atau nama@email.com."
+      );
       setStatus("error");
       return;
     }
+    if (emailBersih !== email) setEmail(emailBersih);
 
     if (mode === "masuk" && sandi.length === 0) {
       setPesanError("Masukkan kata sandi.");
@@ -172,7 +181,7 @@ export default function LoginForm({ galatTautanAwal }: { galatTautanAwal: boolea
     setStatus("loading");
     const { error } = await createClient().auth.resend({
       type: "signup",
-      email: email.trim(),
+      email: lengkapiEmail(email),
       options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
     });
     if (error) {
@@ -327,9 +336,13 @@ export default function LoginForm({ galatTautanAwal }: { galatTautanAwal: boolea
                       type="email"
                       inputMode="email"
                       autoComplete="email"
+                      placeholder="nama atau nama@email.com"
                       required
                       value={email}
                       onChange={(event) => setEmail(event.target.value)}
+                      onBlur={() =>
+                        setEmail((nilai) => lengkapiEmail(nilai))
+                      }
                       aria-invalid={status === "error" ? true : undefined}
                       aria-describedby={
                         status === "error"
