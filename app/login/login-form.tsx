@@ -102,7 +102,6 @@ export default function LoginForm({ galatTautanAwal }: { galatTautanAwal: boolea
       setStatus("error");
       return;
     }
-    if (emailBersih !== email) setEmail(emailBersih);
 
     if (mode === "masuk" && sandi.length === 0) {
       setPesanError("Masukkan kata sandi.");
@@ -273,7 +272,7 @@ export default function LoginForm({ galatTautanAwal }: { galatTautanAwal: boolea
                   <p className="mt-1 text-[13px] text-muted">
                     Buka email di{" "}
                     <strong className="break-all font-semibold text-ink">
-                      {email.trim()}
+                      {lengkapiEmail(email)}
                     </strong>
                     , lalu klik tautannya untuk masuk.
                   </p>
@@ -306,25 +305,40 @@ export default function LoginForm({ galatTautanAwal }: { galatTautanAwal: boolea
                     >
                       Alamat email
                     </label>
-                    <input
-                      id="email"
-                      name="email"
-                      type="email"
-                      inputMode="email"
-                      autoComplete="email"
-                      placeholder="nama atau nama@gmail.com"
-                      required
-                      value={email}
-                      onChange={(event) => setEmail(event.target.value)}
-                      onBlur={() =>
-                        setEmail((nilai) => lengkapiEmail(nilai))
-                      }
-                      aria-invalid={status === "error" ? true : undefined}
-                      aria-describedby={
-                        status === "error" ? "form-error" : undefined
-                      }
-                      className="mt-2 min-h-12 w-full rounded-row border border-control bg-card px-3 text-[16px] text-ink"
-                    />
+                    <div className="relative mt-2">
+                      <input
+                        id="email"
+                        name="email"
+                        type="email"
+                        inputMode="email"
+                        autoComplete="email"
+                        autoCapitalize="none"
+                        spellCheck={false}
+                        required
+                        value={email}
+                        onChange={(event) => setEmail(event.target.value)}
+                        aria-invalid={status === "error" ? true : undefined}
+                        aria-describedby={
+                          status === "error"
+                            ? "form-error email-domain"
+                            : "email-domain"
+                        }
+                        className={`min-h-12 w-full rounded-row border border-control bg-card pl-3 text-[16px] text-ink ${
+                          email.includes("@") ? "pr-3" : "pr-28"
+                        }`}
+                      />
+                      {!email.includes("@") && (
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-y-1 right-1 flex select-none items-center rounded-[12px] bg-primary px-3 text-[14px] font-semibold text-white"
+                        >
+                          @gmail.com
+                        </span>
+                      )}
+                      <p id="email-domain" className="sr-only">
+                        Tanpa domain, @gmail.com ditambahkan otomatis.
+                      </p>
+                    </div>
 
                     <label
                       htmlFor="sandi"
