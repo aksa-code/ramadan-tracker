@@ -150,11 +150,32 @@ export default async function RekapPage({
   const tanggalAwal = daftarTanggal[0];
   const tanggalAkhir = daftarTanggal[daftarTanggal.length - 1];
 
-  const profilRes = await supabase
-    .from("profiles")
-    .select("is_premium")
-    .eq("id", user.sub)
-    .maybeSingle();
+  const queryLogs = (kolom: string) =>
+    supabase
+      .from("daily_logs")
+      .select(kolom)
+      .eq("user_id", user.sub)
+      .gte("log_date", tanggalAwal)
+      .lte("log_date", tanggalAkhir)
+      .returns<BarisLog[]>();
+
+  const [profilRes, logsAwal, setRes] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("is_premium")
+      .eq("id", user.sub)
+      .maybeSingle(),
+    tab === "mingguan"
+      ? null
+      : queryLogs(tab === "ramadan" ? `${KOLOM_LOG},extras` : KOLOM_LOG),
+    tab === "ramadan"
+      ? supabase
+          .from("user_settings")
+          .select("khatam_target_date,khatam_total_pages,kebiasaan")
+          .eq("user_id", user.sub)
+          .maybeSingle()
+      : null,
+  ]);
 
   if (profilRes.error) {
     console.error("Gagal memuat profil rekap:", profilRes.error.code);
@@ -176,30 +197,12 @@ export default async function RekapPage({
     );
   }
 
-  const logsRes =
-    tab === "ramadan" && premium
-      ? await supabase
-          .from("daily_logs")
-          .select("log_date,prayers,fasting,tilawah_pages,note,extras")
-          .eq("user_id", user.sub)
-          .gte("log_date", tanggalAwal)
-          .lte("log_date", tanggalAkhir)
-      : await supabase
-          .from("daily_logs")
-          .select(KOLOM_LOG)
-          .eq("user_id", user.sub)
-          .gte("log_date", tanggalAwal)
-          .lte("log_date", tanggalAkhir);
+  const logsRes = logsAwal ?? (await queryLogs(KOLOM_LOG));
 
   let barisLog = (logsRes.data ?? []) as BarisLog[];
   if (logsRes.error) {
-    if (tab === "ramadan" && premium) {
-      const ulang = await supabase
-        .from("daily_logs")
-        .select(KOLOM_LOG)
-        .eq("user_id", user.sub)
-        .gte("log_date", tanggalAwal)
-        .lte("log_date", tanggalAkhir);
+    if (tab === "ramadan") {
+      const ulang = await queryLogs(KOLOM_LOG);
       if (ulang.error) {
         console.error("Gagal memuat catatan rekap:", ulang.error.code);
         return (
@@ -243,11 +246,8 @@ export default async function RekapPage({
   let kebiasaanRingkas: { nama: string; jumlah: number }[] = [];
 
   if (premium) {
-    const { data: setData, error: setErr } = await supabase
-      .from("user_settings")
-      .select("khatam_target_date,khatam_total_pages,kebiasaan")
-      .eq("user_id", user.sub)
-      .maybeSingle();
+    const setData = setRes?.data ?? null;
+    const setErr = setRes?.error ?? null;
     const pengaturan = normalisasiPengaturan(
       setErr ? {} : (setData ?? {}),
       tanggalAkhir
