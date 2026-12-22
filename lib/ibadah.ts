@@ -1,3 +1,5 @@
+import { TOTAL_HALAMAN } from "./quran";
+
 export const SHOLAT = [
   { kunci: "subuh", nama: "Subuh" },
   { kunci: "dzuhur", nama: "Dzuhur" },
@@ -108,12 +110,10 @@ export function normalisasiPengaturan(
     /^\d{4}-\d{2}-\d{2}$/.test(data.khatam_target_date)
       ? data.khatam_target_date
       : bawaanTanggal;
-  const total =
-    typeof data.khatam_total_pages === "number" &&
-    Number.isFinite(data.khatam_total_pages)
-      ? Math.min(Math.max(Math.trunc(data.khatam_total_pages), 1), 2000)
-      : 604;
-  return { khatam_target_date: tanggal, khatam_total_pages: total };
+  return {
+    khatam_target_date: tanggal,
+    khatam_total_pages: TOTAL_HALAMAN,
+  };
 }
 
 export function jumlahSholat(catatan: CatatanHarian): number {

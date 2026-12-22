@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 
 const TUJUAN = [
   { href: "/hari-ini", label: "Hari ini" },
+  { href: "/quran", label: "Al-Quran" },
   { href: "/rekap", label: "Rekap" },
   { href: "/klaim", label: "Akses" },
 ] as const;
@@ -55,7 +56,7 @@ export default function NavBawah() {
         className="fixed inset-x-0 bottom-0 z-40 md:hidden"
       >
         <div className="w-full rounded-t-3xl bg-card pb-[env(safe-area-inset-bottom)] shadow-[0_-2px_10px_rgba(6,78,50,0.08)]">
-          <ul className="grid grid-cols-3">
+          <ul className="grid grid-cols-4">
             {TUJUAN.map((tujuan) => {
               const aktifSekarang = aktif(tujuan.href);
 

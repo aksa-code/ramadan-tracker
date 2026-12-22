@@ -19,6 +19,7 @@
   --color-danger: #a23b2a;
   --color-danger-soft: #f6e0da;
   --font-sans: var(--font-jakarta), system-ui, sans-serif;
+  --font-arabic: var(--font-amiri), "Amiri", serif;
   --shadow-card: 0 2px 8px rgba(6, 78, 50, 0.08);
   --shadow-row: 0 1px 4px rgba(6, 78, 50, 0.08);
   --radius-card: 20px;
@@ -28,6 +29,7 @@
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
+    scrollbar-gutter: stable;
   }
 
   body {
@@ -42,7 +44,8 @@
   summary,
   select,
   input[type="checkbox"]:not(:disabled),
-  input[type="radio"]:not(:disabled) {
+  input[type="radio"]:not(:disabled),
+  input[type="range"]:not(:disabled) {
     cursor: pointer;
   }
 

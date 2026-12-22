@@ -11,6 +11,7 @@ import {
   type CatatanHarian,
   type KunciSholat,
 } from "@/lib/ibadah";
+import { TOTAL_HALAMAN } from "@/lib/quran";
 import { simpanHariIni, simpanPengaturan } from "./actions";
 import { KEBIASAAN, type KunciKebiasaan, type PengaturanPremium } from "@/lib/ibadah";
 const WaktuSholat = dynamic(() => import("./waktu-sholat"), { ssr: false });
@@ -48,7 +49,6 @@ export default function HariIni({
   const [status, setStatus] = useState<StatusSimpan>("idle");
   const [kebiasaan, setKebiasaan] = useState<KunciKebiasaan[]>(kebiasaanAwal);
   const [target, setTarget] = useState(pengaturan?.khatam_target_date ?? "");
-  const [totalTarget, setTotalTarget] = useState(pengaturan?.khatam_total_pages ?? 604);
   const [tampilAtur, setTampilAtur] = useState(false);
 
   const catatanRef = useRef(catatan);
@@ -77,7 +77,7 @@ export default function HariIni({
   const totalTilawah =
     totalTilawahAwal +
     (dalamRamadan ? catatan.tilawah_pages - awal.tilawah_pages : 0);
-  const sisaKhatam = Math.max(0, totalTarget - totalTilawah);
+  const sisaKhatam = Math.max(0, TOTAL_HALAMAN - totalTilawah);
   const hariSisa = target ? Math.max(1, Math.floor((Date.parse(target) - Date.parse(new Date().toISOString().slice(0, 10))) / 86400000) + 1) : 1;
   const perHari = sisaKhatam === 0 ? 0 : Math.ceil(sisaKhatam / hariSisa);
 
@@ -91,11 +91,11 @@ export default function HariIni({
     const ada = kebiasaan.includes(k);
     const next = ada ? kebiasaan.filter((x) => x !== k) : [...kebiasaan, k];
     setKebiasaan(next);
-    await simpanPengaturan({ khatam_target_date: target, khatam_total_pages: totalTarget, kebiasaan: next });
+    await simpanPengaturan({ khatam_target_date: target, khatam_total_pages: TOTAL_HALAMAN, kebiasaan: next });
   }
 
   async function simpanTarget() {
-    await simpanPengaturan({ khatam_target_date: target, khatam_total_pages: totalTarget, kebiasaan });
+    await simpanPengaturan({ khatam_target_date: target, khatam_total_pages: TOTAL_HALAMAN, kebiasaan });
     setTampilAtur(false);
   }
 
@@ -461,7 +461,7 @@ export default function HariIni({
               </div>
               {pengaturan ? (
                 <div className="mt-3">
-                  <p className="text-[13px] text-muted">Terkumpul <span className="font-semibold text-ink">{totalTilawah}</span> / {totalTarget} halaman</p>
+                  <p className="text-[13px] text-muted">Terkumpul <span className="font-semibold text-ink">{totalTilawah}</span> / {TOTAL_HALAMAN} halaman</p>
                   <p className="mt-1 text-[15px] font-extrabold text-ink">Perlu {perHari} halaman/hari</p>
                   <p className="mt-1 text-[12px] text-muted">Sisa {sisaKhatam} halaman · target {target || "-"}</p>
                   <button type="button" onClick={() => setTampilAtur((v) => !v)} className="mt-3 text-[13px] font-semibold text-primary underline decoration-primary/30 underline-offset-4">
@@ -473,10 +473,9 @@ export default function HariIni({
                         <label htmlFor="target-tgl" className="text-[13px] font-semibold text-muted">Tanggal target</label>
                         <input id="target-tgl" type="date" value={target} onChange={(e) => setTarget(e.target.value)} className="mt-2 min-h-12 w-full rounded-row border border-control bg-card px-3 text-[16px] text-ink" />
                       </div>
-                      <div>
-                        <label htmlFor="target-hal" className="text-[13px] font-semibold text-muted">Total halaman</label>
-                        <input id="target-hal" type="number" min={1} max={2000} value={totalTarget} onChange={(e) => setTotalTarget(Number(e.target.value))} className="mt-2 min-h-12 w-full rounded-row border border-control bg-card px-3 text-[16px] text-ink" />
-                      </div>
+                      <p className="text-[12px] leading-relaxed text-muted">
+                        Total halaman mengikuti mushaf Madani: {TOTAL_HALAMAN} halaman.
+                      </p>
                       <button type="button" onClick={simpanTarget} className="inline-flex min-h-12 items-center justify-center rounded-full bg-primary px-5 text-[15px] font-bold text-white">Simpan target</button>
                     </div>
                   )}
