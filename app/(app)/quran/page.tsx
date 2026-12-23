@@ -4,8 +4,10 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import {
   TOTAL_HALAMAN,
+  halamanSetelahTerakhir,
   keAngkaArab,
   parseHalaman,
+  rencanaSinkronQuran,
   type HalamanQuran,
   type SurahQuran,
 } from "@/lib/quran";
@@ -31,9 +33,11 @@ async function muatHalaman(nomor: number): Promise<HalamanQuran | null> {
 function TombolHalaman({
   nomor,
   arah,
+  varian = "gelap",
 }: {
   nomor: number | null;
   arah: "sebelumnya" | "berikutnya";
+  varian?: "gelap" | "terang";
 }) {
   const label = arah === "sebelumnya" ? "Sebelumnya" : "Berikutnya";
 
@@ -41,7 +45,11 @@ function TombolHalaman({
     return (
       <span
         aria-disabled="true"
-        className="flex min-h-11 items-center justify-center rounded-full border border-white/20 px-4 text-[13px] font-semibold text-muted-on-dark opacity-60"
+        className={`flex min-h-11 items-center justify-center rounded-full border px-4 text-[13px] font-semibold opacity-60 ${
+          varian === "gelap"
+            ? "border-white/20 text-muted-on-dark"
+            : "border-control text-control"
+        }`}
       >
         {label}
       </span>
@@ -52,7 +60,11 @@ function TombolHalaman({
     <Link
       href={`/quran?hal=${nomor}`}
       aria-label={`${label}, halaman ${nomor}`}
-      className="flex min-h-11 items-center justify-center rounded-full bg-white/10 px-4 text-[13px] font-semibold text-white transition-colors hover:bg-white/20 focus-visible:outline-white"
+      className={`flex min-h-11 items-center justify-center rounded-full px-4 text-[13px] font-semibold transition-colors ${
+        varian === "gelap"
+          ? "bg-white/10 text-white hover:bg-white/20 focus-visible:outline-white"
+          : "border border-primary bg-card text-primary hover:bg-partial focus-visible:outline-primary"
+      }`}
     >
       {label}
     </Link>
@@ -95,7 +107,7 @@ export default async function QuranPage({
   let halamanTerakhir = 0;
 
   if (premium) {
-    const [hariRes, terakhirRes] = await Promise.all([
+    const [hariRes, terakhirRes, logRes, bacaRes] = await Promise.all([
       supabase
         .from("quran_reads")
         .select("page")
@@ -109,6 +121,15 @@ export default async function QuranPage({
         .order("page", { ascending: false })
         .limit(1)
         .maybeSingle(),
+      supabase
+        .from("daily_logs")
+        .select("log_date,tilawah_pages")
+        .eq("user_id", user.sub)
+        .gt("tilawah_pages", 0),
+      supabase
+        .from("quran_reads")
+        .select("read_date,page")
+        .eq("user_id", user.sub),
     ]);
 
     if (hariRes.error) {
@@ -133,10 +154,44 @@ export default async function QuranPage({
         halamanTerakhir = nomorTerakhir;
       }
     }
+
+    if (!logRes.error && !bacaRes.error) {
+      const tambah = rencanaSinkronQuran(
+        (logRes.data ?? []).map((r) => ({
+          log_date: String(r.log_date),
+          tilawah_pages: Number(r.tilawah_pages),
+        })),
+        (bacaRes.data ?? []).map((r) => ({
+          read_date: String(r.read_date),
+          page: Number(r.page),
+        }))
+      );
+      if (tambah.length > 0) {
+        const { error } = await supabase.from("quran_reads").upsert(
+          tambah.map((row) => ({ user_id: user.sub, ...row })),
+          { onConflict: "user_id,read_date,page", ignoreDuplicates: true }
+        );
+        if (!error) {
+          halamanTerakhir = Math.max(halamanTerakhir, ...tambah.map((r) => r.page));
+          for (const row of tambah) {
+            if (row.read_date === hariIni) halamanHariIni.push(row.page);
+          }
+          if (halamanHariIni.length > 0) {
+            halamanHariIni = [...new Set(halamanHariIni)].sort((a, b) => a - b);
+          }
+        } else {
+          console.error("Gagal menyinkronkan bacaan Quran:", error.code);
+        }
+      }
+    } else {
+      if (logRes.error) console.error("Gagal memuat log tilawah:", logRes.error.code);
+      if (bacaRes.error) console.error("Gagal memuat tanda Quran:", bacaRes.error.code);
+    }
   }
 
   const nomor =
-    diminta ?? (premium && halamanTerakhir > 0 ? halamanTerakhir : 1);
+    diminta ??
+    (premium ? halamanSetelahTerakhir(halamanTerakhir) : 1);
 
   const isi = halamanDiminta ? await halamanDiminta : await muatHalaman(nomor);
 
@@ -186,16 +241,6 @@ export default async function QuranPage({
       </div>
 
       <div className="space-y-4 px-5 pt-4 lg:px-0 lg:pt-0">
-        {premium ? (
-          <PelacakQuran
-            key={nomor}
-            halaman={nomor}
-            awalDitandai={ditandai}
-            awalJumlah={jumlahHariIni}
-            awalTerakhir={terakhirHariIni}
-          />
-        ) : null}
-
         {isi && isi.ayat.length > 0 ? (
           <LembarQuran nomor={nomor}>
             {!mulaiDiAwalSurah && surahAktif ? (
@@ -313,16 +358,44 @@ export default async function QuranPage({
         )}
 
         {!premium ? (
-          <p className="px-1 text-[12px] leading-relaxed text-muted">
-            Tracking bacaan harian tersedia untuk akun Premium.{" "}
+          <div className="px-1">
+            <p className="text-[12px] leading-relaxed text-muted">
+              Tracking bacaan harian tersedia untuk akun Premium.
+            </p>
             <Link
               href="/klaim"
-              className="font-semibold text-primary underline decoration-primary/30 underline-offset-4"
+              className="mt-2 inline-flex min-h-11 items-center justify-center rounded-full border border-primary bg-card px-4 text-[13px] font-semibold text-primary transition-colors hover:bg-partial focus-visible:outline-primary"
             >
               Lihat akses
             </Link>
-          </p>
+          </div>
         ) : null}
+
+        {premium ? (
+          <PelacakQuran
+            key={nomor}
+            halaman={nomor}
+            awalDitandai={ditandai}
+            awalJumlah={jumlahHariIni}
+            awalTerakhir={terakhirHariIni}
+          />
+        ) : null}
+
+        <nav
+          aria-label="Pindah halaman Al-Quran"
+          className="grid grid-cols-2 gap-2"
+        >
+          <TombolHalaman
+            nomor={nomor > 1 ? nomor - 1 : null}
+            arah="sebelumnya"
+            varian="terang"
+          />
+          <TombolHalaman
+            nomor={nomor < TOTAL_HALAMAN ? nomor + 1 : null}
+            arah="berikutnya"
+            varian="terang"
+          />
+        </nav>
       </div>
     </div>
   );
