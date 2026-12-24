@@ -1,11 +1,14 @@
 import Link from "next/link";
-import { adaAktivitas, jumlahSelesai, jumlahSholat } from "@/lib/ibadah";
-import type { LogRekap } from "@/lib/rekap";
+import { adaAktivitas, jumlahSholat } from "@/lib/ibadah";
+import {
+  type LogRekap,
+  type StatusHari,
+  statusHari as statusRekap,
+} from "@/lib/rekap";
 import { labelTanggal } from "@/lib/tanggal";
 
 type StatusKalender =
-  | "penuh"
-  | "sebagian"
+  | StatusHari
   | "terlewat"
   | "mendatang"
   | "hari-ini";
@@ -33,7 +36,10 @@ const KARTU = "rounded-card bg-card p-5 shadow-card";
 const KELAS_SEL: Record<StatusKalender, string> = {
   penuh: "bg-primary text-white",
   sebagian: "bg-partial text-[#0b3b24]",
-  terlewat: "bg-missed text-muted",
+  haid: "bg-line text-ink",
+  sakit: "bg-missed text-ink",
+  kosong: "bg-bg text-muted border border-line",
+  terlewat: "bg-bg text-muted border border-line",
   mendatang: "border border-dashed border-dash text-muted",
   "hari-ini":
     "bg-amber text-ink font-extrabold outline outline-2 outline-offset-2 outline-primary-dark",
@@ -42,6 +48,9 @@ const KELAS_SEL: Record<StatusKalender, string> = {
 const KETERANGAN_SEL: Record<StatusKalender, string> = {
   penuh: "semua ibadah tercatat",
   sebagian: "sebagian tercatat",
+  haid: "haid, sholat dan puasa tidak wajib",
+  sakit: "sakit, belum ada catatan",
+  kosong: "belum ada catatan",
   terlewat: "terlewat",
   mendatang: "belum tiba",
   "hari-ini": "hari ini",
@@ -57,7 +66,9 @@ export default function Ramadan({
   lynkUrl,
 }: Props) {
   const peta = new Map(logs.map((item) => [item.tanggal, item]));
-  const aktif = logs.filter((item) => adaAktivitas(item.catatan));
+  const aktif = logs.filter(
+    (item) => adaAktivitas(item.catatan) || item.catatan.condition !== null
+  );
   const hariTercatat = aktif.length;
   const totalSholat = aktif.reduce(
     (total, item) => total + jumlahSholat(item.catatan),
@@ -73,10 +84,8 @@ export default function Ramadan({
     if (tanggal === hariIni) return "hari-ini";
     if (tanggal > hariIni) return "mendatang";
 
-    const catatan = peta.get(tanggal)?.catatan;
-    if (!catatan || !adaAktivitas(catatan)) return "terlewat";
-
-    return jumlahSelesai(catatan) >= 7 ? "penuh" : "sebagian";
+    const status = statusRekap(peta.get(tanggal));
+    return status === "kosong" ? "terlewat" : status;
   }
 
   return (
@@ -236,7 +245,18 @@ export default function Ramadan({
             Sebagian
           </li>
           <li className="flex items-center gap-1.5">
+            <span aria-hidden="true" className="size-2.5 rounded-[3px] bg-line" />
+            Haid
+          </li>
+          <li className="flex items-center gap-1.5">
             <span aria-hidden="true" className="size-2.5 rounded-[3px] bg-missed" />
+            Sakit
+          </li>
+          <li className="flex items-center gap-1.5">
+            <span
+              aria-hidden="true"
+              className="size-2.5 rounded-[3px] border border-line bg-bg"
+            />
             Terlewat
           </li>
         </ul>
@@ -257,7 +277,17 @@ export default function Ramadan({
                 }: ${KETERANGAN_SEL[status]}`}
                 className={`flex aspect-square items-center justify-center rounded-xl text-[12px] font-semibold tabular-nums ${KELAS_SEL[status]}`}
               >
-                <span aria-hidden="true">{indeks + 1}</span>
+                <span
+                  aria-hidden="true"
+                  className="flex flex-col items-center leading-none"
+                >
+                  <span>{indeks + 1}</span>
+                  {(status === "haid" || status === "sakit") && (
+                    <span className="mt-0.5 text-[8px] font-bold">
+                      {status === "haid" ? "Haid" : "Sakit"}
+                    </span>
+                  )}
+                </span>
               </li>
             );
           })}

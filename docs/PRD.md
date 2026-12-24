@@ -30,12 +30,13 @@ Hasil pemeriksaan repo pada 11 Desember 2026: proyek masih scaffold `create-next
 
 ### F1. Login email dan kata sandi
 
-Pengguna mendaftar dengan email dan kata sandi, langsung masuk ke `/hari-ini`, dan login berikutnya cukup memakai email dan kata sandi. Tidak ada email verifikasi atau tautan reset di form; reset kata sandi dilakukan pemilik lewat Admin API atau tautan pemulihan dari dashboard Supabase (tautan pemulihan mengarah ke `/auth/reset` lalu `/atur-sandi`).
+Pengguna mendaftar dengan email dan kata sandi, langsung masuk ke `/hari-ini`, dan login berikutnya cukup memakai email dan kata sandi. Tidak ada email verifikasi saat mendaftar. Form masuk menyediakan tautan "Lupa kata sandi?" yang mengirim tautan atur ulang ke `/auth/reset`, lalu pengguna membuat kata sandi baru di `/atur-sandi`.
 
 Selesai jika:
 - Email tidak valid atau kata sandi kosong menampilkan pesan di form dan tidak mengirim permintaan.
 - Nama pengguna tanpa domain dilengkapi otomatis menjadi `@gmail.com`; email dengan domain lain tetap dipakai apa adanya.
 - Pendaftaran langsung membuat sesi dan mengarah ke `/hari-ini` tanpa mengirim email.
+- Lupa kata sandi mengirim tautan atur ulang tanpa membocorkan apakah email terdaftar.
 - Halaman aplikasi menolak pengguna tanpa sesi.
 - Logout menghapus sesi.
 - Email tidak diverifikasi; karena itu premium tidak diaktifkan otomatis lewat email, hanya lewat kode pesanan dan email checkout di `/klaim`.
@@ -53,7 +54,7 @@ Selesai jika:
 - Data bertahan setelah halaman dimuat ulang.
 - Pengguna hanya bisa membaca dan mengubah catatan miliknya.
 - MVP hanya mengubah catatan hari ini. Hari lampau bersifat baca saja.
-- Catatan di luar 1 sampai 30 Ramadan (8 Februari sampai 9 Maret 2027) tidak dihitung ke rekap, streak, target khatam, maupun laporan Ramadan.
+- Rekap Ramadan, streak, dan laporan Ramadan hanya menghitung 1 sampai 30 Ramadan (8 Februari sampai 9 Maret 2027). Target khatam menghitung seluruh riwayat tilawah harian, termasuk di luar Ramadan.
 
 ### F3. Rekap 30 hari dan streak
 

@@ -1,4 +1,4 @@
-import { TOTAL_HALAMAN } from "./quran";
+import { TOTAL_HALAMAN } from "./quran.ts";
 
 export const SHOLAT = [
   { kunci: "subuh", nama: "Subuh" },
@@ -9,6 +9,18 @@ export const SHOLAT = [
 ] as const;
 
 export type KunciSholat = (typeof SHOLAT)[number]["kunci"];
+export const TOTAL_IBADAH = SHOLAT.length + 2;
+
+export const KONDISI = [
+  { kunci: "haid", nama: "Haid" },
+  { kunci: "sakit", nama: "Sakit" },
+] as const;
+
+export type KondisiHari = (typeof KONDISI)[number]["kunci"];
+
+export function normalisasiKondisi(nilai: unknown): KondisiHari | null {
+  return nilai === "haid" || nilai === "sakit" ? nilai : null;
+}
 
 export const KEBIASAAN = [
   { kunci: "tahajud", nama: "Tahajud", keterangan: "Minimal 2 rakaat, kelipatan 2" },
@@ -28,6 +40,7 @@ export type CatatanHarian = {
   tilawah_pages: number;
   note: string;
   extras: Record<string, boolean>;
+  condition: KondisiHari | null;
 };
 
 export const CATATAN_KOSONG: CatatanHarian = {
@@ -42,6 +55,7 @@ export const CATATAN_KOSONG: CatatanHarian = {
   tilawah_pages: 0,
   note: "",
   extras: {},
+  condition: null,
 };
 
 function sebagaiObjek(nilai: unknown): Record<string, unknown> {
@@ -50,20 +64,31 @@ function sebagaiObjek(nilai: unknown): Record<string, unknown> {
     : {};
 }
 
+export function halamanTilawah(nilai: unknown): number {
+  return typeof nilai === "number" && Number.isFinite(nilai)
+    ? Math.min(Math.max(Math.trunc(nilai), 0), 9999)
+    : 0;
+}
+
+export function jumlahTilawah(
+  baris: { tilawah_pages?: unknown }[]
+): number {
+  return baris.reduce(
+    (total, item) => total + halamanTilawah(item.tilawah_pages),
+    0
+  );
+}
+
 export function normalisasiCatatan(nilai: unknown): CatatanHarian {
   const data = sebagaiObjek(nilai);
+  const condition = normalisasiKondisi(data.condition);
+  const haid = condition === "haid";
   const doaMentah = sebagaiObjek(data.prayers);
   const prayers = {} as Record<KunciSholat, boolean>;
 
   for (const { kunci } of SHOLAT) {
-    prayers[kunci] = doaMentah[kunci] === true;
+    prayers[kunci] = !haid && doaMentah[kunci] === true;
   }
-
-  const halaman =
-    typeof data.tilawah_pages === "number" &&
-    Number.isFinite(data.tilawah_pages)
-      ? Math.trunc(data.tilawah_pages)
-      : 0;
 
   const extrasMentah = sebagaiObjek(data.extras);
   const extras: Record<string, boolean> = {};
@@ -73,10 +98,11 @@ export function normalisasiCatatan(nilai: unknown): CatatanHarian {
 
   return {
     prayers,
-    fasting: data.fasting === true,
-    tilawah_pages: Math.min(Math.max(halaman, 0), 9999),
+    fasting: !haid && data.fasting === true,
+    tilawah_pages: halamanTilawah(data.tilawah_pages),
     note: typeof data.note === "string" ? data.note.slice(0, 2000) : "",
     extras,
+    condition,
   };
 }
 

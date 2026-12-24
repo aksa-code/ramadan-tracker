@@ -16,8 +16,8 @@ Lihat `.env.example`:
 
 ## Pengaturan Supabase
 1. **Site URL & Redirect URLs**: di Authentication > URL Configuration, isi Site URL dengan domain aplikasi dan tambahkan `<domain>/auth/callback` serta `<domain>/auth/reset` ke Redirect URLs.
-2. **Provider Email**: aktifkan Email di Authentication > Providers dan matikan **Confirm email**. Pendaftaran dan login tidak mengirim email, jadi batas kirim email Supabase tidak terpakai. Premium tidak diaktifkan otomatis lewat email; pembeli mengklaim lewat kode pesanan di `/klaim`.
-3. **Reset kata sandi**: tombol "Lupa kata sandi?" tidak ada di form. Reset dilakukan pemilik lewat Admin API `auth.admin.updateUserById(id, { password })` memakai `SUPABASE_SERVICE_ROLE_KEY`, atau lewat tautan pemulihan dari dashboard Supabase (butuh Custom SMTP gratis seperti Brevo/Resend untuk email di luar anggota organisasi). Tautan pemulihan diarahkan ke `<domain>/auth/reset` lalu `/atur-sandi`.
+2. **Provider Email**: aktifkan Email di Authentication > Providers dan matikan **Confirm email**. Pendaftaran dan login tidak mengirim email; batas kirim email Supabase hanya terpakai untuk tautan lupa kata sandi. Jalankan `supabase/schema-v5.sql` agar profil baru tidak lagi mengklaim pembelian otomatis lewat email, lalu `supabase/schema-v6.sql` untuk kolom kondisi harian (haid/sakit); pembeli mengklaim lewat kode pesanan di `/klaim`.
+3. **Reset kata sandi**: tombol "Lupa kata sandi?" di form masuk memanggil `resetPasswordForEmail` dengan redirect ke `<domain>/auth/reset`; pengguna lalu diarahkan ke `/atur-sandi`. Untuk pengiriman email ke publik di luar anggota tim Supabase, atur Custom SMTP (misalnya Brevo/Resend) di Authentication > Emails; email bawaan Supabase dibatasi 2 email per jam.
 4. **Rate Limits**: sesuaikan batas di Authentication > Rate Limits sesuai kebutuhan trafik.
 5. **Peringatan Supabase Free**: proyek Free dijeda otomatis setelah 7 hari tanpa aktivitas dan tidak memiliki backup otomatis. Jalankan `npm run backup` secara berkala.
 

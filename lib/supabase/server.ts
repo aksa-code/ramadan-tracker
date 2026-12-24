@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { OPSI_COOKIE_SESI } from "./config";
 
 // Dipakai di Server Component, Route Handler, dan Server Action.
 export async function createClient() {
@@ -9,6 +10,7 @@ export async function createClient() {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      cookieOptions: OPSI_COOKIE_SESI,
       cookies: {
         getAll() {
           return cookieStore.getAll();

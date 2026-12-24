@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import {
   KEBIASAAN,
+  jumlahTilawah,
   normalisasiCatatan,
   normalisasiKebiasaan,
   normalisasiPengaturan,
@@ -13,12 +14,15 @@ import { createClient } from "@/lib/supabase/server";
 import {
   LABEL_RAMADAN,
   daftarTanggalRamadan,
+  geserTanggal,
+  hariKeRamadan,
   tanggalHariIni,
 } from "@/lib/tanggal";
 import Harian from "./harian";
 import Mingguan from "./mingguan";
 import MingguanTerkunci from "./mingguan-terkunci";
 import Ramadan from "./ramadan";
+import Segarkan from "./segarkan";
 
 export const metadata: Metadata = { title: "Rekap" };
 export const instant = false;
@@ -50,7 +54,7 @@ function keLogRekap(baris: BarisLog): LogRekap {
 }
 
 const KARTU = "rounded-card bg-card p-5 shadow-card";
-const KOLOM_LOG = "log_date,prayers,fasting,tilawah_pages,note";
+const KOLOM_LOG = "log_date,prayers,fasting,tilawah_pages,note,condition";
 
 function KerangkaRekap({
   tab,
@@ -61,6 +65,7 @@ function KerangkaRekap({
 }) {
   return (
     <div className="lg:grid lg:grid-cols-[360px_1fr] lg:items-start lg:gap-6 lg:pt-6 xl:grid-cols-[380px_1fr]">
+      <Segarkan />
       <div className="lg:sticky lg:top-[88px] lg:space-y-4">
         <header className="rounded-b-[32px] bg-primary-dark px-5 pb-6 pt-6 text-white lg:rounded-[32px]">
         <p className="text-[13px] text-muted-on-dark">{LABEL_RAMADAN}</p>
@@ -149,17 +154,19 @@ export default async function RekapPage({
   const daftarTanggal = daftarTanggalRamadan();
   const tanggalAwal = daftarTanggal[0];
   const tanggalAkhir = daftarTanggal[daftarTanggal.length - 1];
+  const dalamRamadan = hariKeRamadan(hariIni) !== null;
+  const mulaiHarian = dalamRamadan ? tanggalAwal : geserTanggal(hariIni, -6);
 
-  const queryLogs = (kolom: string) =>
+  const queryLogs = (kolom: string, mulai = tanggalAwal, akhir = tanggalAkhir) =>
     supabase
       .from("daily_logs")
       .select(kolom)
       .eq("user_id", user.sub)
-      .gte("log_date", tanggalAwal)
-      .lte("log_date", tanggalAkhir)
+      .gte("log_date", mulai)
+      .lte("log_date", akhir)
       .returns<BarisLog[]>();
 
-  const [profilRes, logsAwal, setRes] = await Promise.all([
+  const [profilRes, logsAwal, setRes, tilawahRes] = await Promise.all([
     supabase
       .from("profiles")
       .select("is_premium")
@@ -167,13 +174,23 @@ export default async function RekapPage({
       .maybeSingle(),
     tab === "mingguan"
       ? null
-      : queryLogs(tab === "ramadan" ? `${KOLOM_LOG},extras` : KOLOM_LOG),
+      : queryLogs(
+          tab === "ramadan" ? `${KOLOM_LOG},extras` : KOLOM_LOG,
+          tab === "harian" ? mulaiHarian : tanggalAwal,
+          tab === "harian" && !dalamRamadan ? hariIni : tanggalAkhir
+        ),
     tab === "ramadan"
       ? supabase
           .from("user_settings")
           .select("khatam_target_date,khatam_total_pages,kebiasaan")
           .eq("user_id", user.sub)
           .maybeSingle()
+      : null,
+    tab === "ramadan"
+      ? supabase
+          .from("daily_logs")
+          .select("tilawah_pages")
+          .eq("user_id", user.sub)
       : null,
   ]);
 
@@ -197,7 +214,17 @@ export default async function RekapPage({
     );
   }
 
-  const logsRes = logsAwal ?? (await queryLogs(KOLOM_LOG));
+  const logsRes =
+    logsAwal ??
+    (await queryLogs(
+      KOLOM_LOG,
+      tab === "mingguan"
+        ? geserTanggal(hariIni, -13)
+        : dalamRamadan
+          ? tanggalAwal
+          : geserTanggal(hariIni, -13),
+      tab === "mingguan" ? hariIni : dalamRamadan ? tanggalAkhir : hariIni
+    ));
 
   let barisLog = (logsRes.data ?? []) as BarisLog[];
   if (logsRes.error) {
@@ -228,7 +255,7 @@ export default async function RekapPage({
     return (
       <KerangkaRekap tab={tab}>
         {tab === "harian" ? (
-          <Harian logs={logs} hariIni={hariIni} />
+          <Harian logs={logs} hariIni={hariIni} dalamRamadan={dalamRamadan} />
         ) : (
           <Mingguan data={hitungMingguan(logs, hariIni)} />
         )}
@@ -246,6 +273,16 @@ export default async function RekapPage({
   let kebiasaanRingkas: { nama: string; jumlah: number }[] = [];
 
   if (premium) {
+    if (!tilawahRes || tilawahRes.error) {
+      if (tilawahRes?.error) {
+        console.error("Gagal memuat tilawah rekap:", tilawahRes.error.code);
+      }
+      return (
+        <KerangkaRekap tab={tab}>
+          <KartuGagalMuat />
+        </KerangkaRekap>
+      );
+    }
     const setData = setRes?.data ?? null;
     const setErr = setRes?.error ?? null;
     const pengaturan = normalisasiPengaturan(
@@ -263,7 +300,7 @@ export default async function RekapPage({
           ? (r.extras as Record<string, unknown>)
           : {},
     }));
-    const terkumpul = semua.reduce((t, r) => t + r.halaman, 0);
+    const terkumpul = jumlahTilawah(tilawahRes.data ?? []);
     const sisa = Math.max(0, pengaturan.khatam_total_pages - terkumpul);
     const hariTersisa = Math.max(
       1,

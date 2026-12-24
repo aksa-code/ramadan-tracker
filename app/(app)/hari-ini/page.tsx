@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import {
   adaAktivitas,
+  jumlahTilawah,
   normalisasiCatatan,
   normalisasiKebiasaan,
   normalisasiPengaturan,
@@ -40,16 +41,16 @@ export default async function HariIniPage() {
   const hariRamadan = hariKeRamadan(hariIni);
   const dalamRamadan = hariRamadan !== null;
 
-  const [logHariIni, riwayat, profil, setRes] = await Promise.all([
+  const [logHariIni, riwayat, profil, setRes, tilawahRes] = await Promise.all([
     supabase
       .from("daily_logs")
-      .select("prayers,fasting,tilawah_pages,note")
+      .select("prayers,fasting,tilawah_pages,note,condition")
       .eq("user_id", user.sub)
       .eq("log_date", hariIni)
       .maybeSingle(),
     supabase
       .from("daily_logs")
-      .select("log_date,prayers,fasting,tilawah_pages,note")
+      .select("log_date,prayers,fasting,tilawah_pages,note,condition")
       .eq("user_id", user.sub)
       .lt("log_date", hariIni)
       .gte("log_date", RAMADAN_MULAI)
@@ -66,6 +67,10 @@ export default async function HariIniPage() {
       .select("khatam_target_date,khatam_total_pages,kebiasaan")
       .eq("user_id", user.sub)
       .maybeSingle(),
+    supabase
+      .from("daily_logs")
+      .select("tilawah_pages")
+      .eq("user_id", user.sub),
   ]);
 
   const awal = normalisasiCatatan(logHariIni.error ? {} : (logHariIni.data ?? {}));
@@ -76,7 +81,9 @@ export default async function HariIniPage() {
   let totalTilawahAwal = 0;
 
   if (premium) {
-    if (riwayat.error) throw new Error("Gagal memuat catatan hari ini.");
+    if (riwayat.error || tilawahRes.error) {
+      throw new Error("Gagal memuat catatan hari ini.");
+    }
     // setRes error => schema-v2 belum dijalankan; pakai bawaan.
     pengaturan = normalisasiPengaturan(
       setRes.error ? {} : (setRes.data ?? {}),
@@ -87,14 +94,14 @@ export default async function HariIniPage() {
       : normalisasiKebiasaan(
           (setRes.data as { kebiasaan?: unknown } | null)?.kebiasaan
         );
-    totalTilawahAwal = riwayatAman.reduce((t, r) => {
-      const n = typeof r.tilawah_pages === "number" ? r.tilawah_pages : 0;
-      return t + Math.max(0, Math.trunc(n));
-    }, awal.tilawah_pages);
+    totalTilawahAwal = jumlahTilawah(tilawahRes.data ?? []);
   }
 
   const tanggalAktif = riwayatAman
-    .filter((baris) => adaAktivitas(normalisasiCatatan(baris)))
+    .filter((baris) => {
+      const catatan = normalisasiCatatan(baris);
+      return adaAktivitas(catatan) || catatan.condition === "haid";
+    })
     .map((baris) => baris.log_date as string);
   const streakSebelum = hitungStreak(tanggalAktif, geserTanggal(hariIni, -1));
   const puasaAwal =
@@ -104,6 +111,7 @@ export default async function HariIniPage() {
   return (
     <>
       <HariIni
+        key={`${hariIni}:${JSON.stringify(awal)}`}
         awal={awal}
         hariRamadan={hariRamadan}
         label={labelTanggal(hariIni)}

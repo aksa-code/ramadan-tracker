@@ -4,14 +4,18 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import {
+  KONDISI,
   SHOLAT,
+  TOTAL_IBADAH,
   adaAktivitas,
   jumlahSelesai,
   jumlahSholat,
   type CatatanHarian,
+  type KondisiHari,
   type KunciSholat,
 } from "@/lib/ibadah";
 import { TOTAL_HALAMAN } from "@/lib/quran";
+import IkonStreak from "../ikon-streak";
 import { simpanHariIni, simpanPengaturan } from "./actions";
 import { KEBIASAAN, type KunciKebiasaan, type PengaturanPremium } from "@/lib/ibadah";
 const WaktuSholat = dynamic(() => import("./waktu-sholat"), { ssr: false });
@@ -31,7 +35,10 @@ type Props = {
   totalTilawahAwal: number;
 };
 
-const TOTAL_IBADAH = 7;
+const OPSI_KONDISI: { nilai: KondisiHari | null; label: string }[] = [
+  { nilai: null, label: "Sehat" },
+  ...KONDISI.map((item) => ({ nilai: item.kunci, label: item.nama })),
+];
 
 export default function HariIni({
   awal,
@@ -56,10 +63,13 @@ export default function HariIni({
   const antrean = useRef<Promise<void>>(Promise.resolve());
   const timerCatatan = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const haid = catatan.condition === "haid";
   const sholat = jumlahSholat(catatan);
   const selesai = jumlahSelesai(catatan);
   const streak = dalamRamadan
-    ? (adaAktivitas(catatan) ? streakSebelum + 1 : streakSebelum)
+    ? adaAktivitas(catatan) || haid
+      ? streakSebelum + 1
+      : streakSebelum
     : 0;
   const puasaTercatat = Math.min(
     30,
@@ -74,9 +84,10 @@ export default function HariIni({
     )
   );
   const lynkUrl = process.env.NEXT_PUBLIC_LYNK_URL?.trim() || "";
-  const totalTilawah =
-    totalTilawahAwal +
-    (dalamRamadan ? catatan.tilawah_pages - awal.tilawah_pages : 0);
+  const totalTilawah = Math.max(
+    0,
+    totalTilawahAwal + catatan.tilawah_pages - awal.tilawah_pages
+  );
   const sisaKhatam = Math.max(0, TOTAL_HALAMAN - totalTilawah);
   const hariSisa = target ? Math.max(1, Math.floor((Date.parse(target) - Date.parse(new Date().toISOString().slice(0, 10))) / 86400000) + 1) : 1;
   const perHari = sisaKhatam === 0 ? 0 : Math.ceil(sisaKhatam / hariSisa);
@@ -155,6 +166,7 @@ export default function HariIni({
   }
 
   function toggleSholat(kunci: KunciSholat) {
+    if (catatanRef.current.condition === "haid") return;
     const berikut: CatatanHarian = {
       ...catatanRef.current,
       prayers: {
@@ -167,10 +179,31 @@ export default function HariIni({
   }
 
   function togglePuasa() {
+    if (catatanRef.current.condition === "haid") return;
     const berikut = {
       ...catatanRef.current,
       fasting: !catatanRef.current.fasting,
     };
+    terapkan(berikut);
+    simpanSekarang(berikut);
+  }
+
+  function pilihKondisi(kondisi: KondisiHari | null) {
+    const berikut: CatatanHarian =
+      kondisi === "haid"
+        ? {
+            ...catatanRef.current,
+            condition: kondisi,
+            prayers: {
+              subuh: false,
+              dzuhur: false,
+              ashar: false,
+              maghrib: false,
+              isya: false,
+            },
+            fasting: false,
+          }
+        : { ...catatanRef.current, condition: kondisi };
     terapkan(berikut);
     simpanSekarang(berikut);
   }
@@ -217,12 +250,7 @@ export default function HariIni({
               aria-label={`${streak} hari berturut-turut`}
               className="flex shrink-0 items-center gap-2 rounded-2xl bg-amber px-3.5 py-2 text-ink shadow-row"
             >
-              <svg viewBox="0 0 20 20" aria-hidden="true" className="size-4 shrink-0">
-                <path
-                  d="M10.8 2.2c.3 2.1-.6 3.5-1.8 4.7-1.1 1-1.9 2-1.9 3.6a3.9 3.9 0 0 0 7.8 0c0-2.1-1.2-3.9-2.4-5.3-.5-.6-1.1-1.5-1.7-3Z"
-                  fill="currentColor"
-                />
-              </svg>
+              <IkonStreak streak={streak} className="size-5 shrink-0" />
               <div className="text-left">
                 <p aria-hidden="true" className="text-[15px] font-extrabold leading-none tabular-nums">
                   {streak} hari
@@ -327,7 +355,11 @@ export default function HariIni({
             <div className="min-w-0">
               <h2 className="text-[16px] font-extrabold">Puasa</h2>
               <p className="mt-1 text-[12px] text-muted">
-                {catatan.fasting ? "Sudah dicatat" : "Belum dicatat"}
+                {haid
+                  ? "Tidak wajib saat haid"
+                  : catatan.fasting
+                    ? "Sudah dicatat"
+                    : "Belum dicatat"}
               </p>
               <p className="mt-0.5 text-[12px] text-muted">
                 {puasaTercatat}/30 hari Ramadan
@@ -337,12 +369,15 @@ export default function HariIni({
               type="button"
               aria-pressed={catatan.fasting}
               aria-label={
-                catatan.fasting
-                  ? "Batalkan tanda puasa hari ini"
-                  : "Tandai puasa hari ini"
+                haid
+                  ? "Puasa tidak wajib saat haid"
+                  : catatan.fasting
+                    ? "Batalkan tanda puasa hari ini"
+                    : "Tandai puasa hari ini"
               }
               onClick={togglePuasa}
-              className={`flex size-11 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${catatan.fasting
+              disabled={haid}
+              className={`flex size-11 shrink-0 items-center justify-center rounded-full border-2 transition-colors disabled:cursor-not-allowed disabled:border-control disabled:bg-bg disabled:text-control ${catatan.fasting
                 ? "border-primary bg-primary text-white"
                 : "border-control bg-card text-transparent hover:border-primary"
                 }`}
@@ -366,10 +401,51 @@ export default function HariIni({
         </section>
 
         <section className="rounded-card bg-card p-5 shadow-card">
+          <h2 className="text-[16px] font-extrabold">Kondisi hari ini</h2>
+          <p className="mt-1 text-[12px] text-muted">
+            Pilih Haid atau Sakit kalau hari ini sedang berhalangan.
+          </p>
+          <div
+            role="group"
+            aria-label="Kondisi hari ini"
+            className="mt-3 grid grid-cols-3 gap-2"
+          >
+            {OPSI_KONDISI.map((opsi) => {
+              const aktif = catatan.condition === opsi.nilai;
+              return (
+                <button
+                  key={opsi.label}
+                  type="button"
+                  aria-pressed={aktif}
+                  onClick={() => pilihKondisi(opsi.nilai)}
+                  className={`min-h-11 rounded-full border px-3 text-[13px] font-semibold transition-colors focus-visible:outline-primary ${
+                    aktif
+                      ? "border-primary bg-partial text-[#0b3b24]"
+                      : "border-control bg-card text-muted hover:border-primary"
+                  }`}
+                >
+                  {opsi.label}
+                </button>
+              );
+            })}
+          </div>
+          {catatan.condition === "haid" && (
+            <p className="mt-3 text-[12px] leading-relaxed text-muted">
+              Haid: sholat dan puasa tidak wajib, streak tetap berjalan.
+            </p>
+          )}
+          {catatan.condition === "sakit" && (
+            <p className="mt-3 text-[12px] leading-relaxed text-muted">
+              Sakit: catat ibadah yang masih mampu dilakukan.
+            </p>
+          )}
+        </section>
+
+        <section className="rounded-card bg-card p-5 shadow-card">
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="text-[16px] font-extrabold">Sholat</h2>
             <p className="text-[12px] font-semibold tabular-nums text-muted">
-              {sholat}/5
+              {haid ? "Tidak wajib" : `${sholat}/5`}
             </p>
           </div>
 
@@ -395,14 +471,19 @@ export default function HariIni({
                     type="button"
                     aria-pressed={sudah}
                     onClick={() => toggleSholat(kunci)}
-                    className="flex min-h-[50px] flex-1 items-center justify-between gap-3 rounded-row px-2 text-left transition-colors hover:bg-bg"
+                    disabled={haid}
+                    className="flex min-h-[50px] flex-1 items-center justify-between gap-3 rounded-row px-2 text-left transition-colors enabled:hover:bg-bg disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     <span className="min-w-0">
                       <span className="block text-[15px] font-semibold">
                         {nama}
                       </span>
                       <span className="block text-[12px] text-muted">
-                        {sudah ? "Sudah dicatat" : "Belum dicatat"}
+                        {haid
+                          ? "Tidak wajib saat haid"
+                          : sudah
+                            ? "Sudah dicatat"
+                            : "Belum dicatat"}
                       </span>
                     </span>
                     <span

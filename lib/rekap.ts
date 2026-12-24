@@ -1,6 +1,8 @@
 import {
   SHOLAT,
+  TOTAL_IBADAH,
   adaAktivitas,
+  halamanTilawah,
   jumlahSelesai,
   jumlahSholat,
   type CatatanHarian,
@@ -8,7 +10,7 @@ import {
 } from "./ibadah.ts";
 import { geserTanggal } from "./tanggal.ts";
 
-export type StatusHari = "penuh" | "sebagian" | "kosong";
+export type StatusHari = "penuh" | "sebagian" | "haid" | "sakit" | "kosong";
 
 export type LogRekap = {
   tanggal: string;
@@ -20,16 +22,37 @@ function catatanDari(log?: LogRekap | null): CatatanHarian | null {
 }
 
 function halamanDari(log?: LogRekap | null): number {
-  const halaman = log?.catatan.tilawah_pages;
-  return typeof halaman === "number" && Number.isFinite(halaman)
-    ? Math.max(0, Math.trunc(halaman))
-    : 0;
+  return halamanTilawah(log?.catatan.tilawah_pages);
 }
 
 export function statusHari(log?: LogRekap | null): StatusHari {
   const catatan = catatanDari(log);
-  if (!catatan || !adaAktivitas(catatan)) return "kosong";
-  return jumlahSholat(catatan) === SHOLAT.length ? "penuh" : "sebagian";
+  if (catatan?.condition === "haid") return "haid";
+  if (!catatan || !adaAktivitas(catatan)) {
+    return catatan?.condition === "sakit" ? "sakit" : "kosong";
+  }
+  return jumlahSelesai(catatan) === TOTAL_IBADAH ? "penuh" : "sebagian";
+}
+
+export function kekuranganHari(log?: LogRekap | null): string[] {
+  const catatan = catatanDari(log);
+  if (!catatan) {
+    return [...SHOLAT.map((item) => item.nama), "Puasa", "Tilawah"];
+  }
+  const kurang: string[] = SHOLAT.filter(
+    ({ kunci }) => catatan.prayers[kunci] !== true
+  ).map((item) => item.nama);
+  if (!catatan.fasting) kurang.push("Puasa");
+  if (catatan.tilawah_pages <= 0) kurang.push("Tilawah");
+  return kurang;
+}
+
+export function hariAktifAtauHaid(log?: LogRekap | null): boolean {
+  const catatan = catatanDari(log);
+  return (
+    catatan !== null &&
+    (adaAktivitas(catatan) || catatan.condition === "haid")
+  );
 }
 
 export type RingkasanHarian = {
@@ -137,25 +160,36 @@ export function hitungMingguan(
 
   const totalSholat = hari.reduce((total, item) => total + item.sholat, 0);
   const hariAktif = hari.filter((item) => item.status !== "kosong").length;
+  const tanggalWajib = tanggalPekan.filter(
+    (tanggal) => peta.get(tanggal)?.catatan.condition !== "haid"
+  );
 
   const konsistensi: KonsistensiSholat[] = SHOLAT.map(({ kunci, nama }) => {
     let tercatat = 0;
-    for (const tanggal of tanggalPekan) {
+    for (const tanggal of tanggalWajib) {
       if (peta.get(tanggal)?.catatan.prayers[kunci] === true) tercatat += 1;
     }
     return {
       kunci,
       nama,
-      persen: Math.round((tercatat / HARI_PEKAN) * 100),
+      persen:
+        tanggalWajib.length === 0
+          ? 0
+          : Math.round((tercatat / tanggalWajib.length) * 100),
       hari: tercatat,
     };
   });
 
-  const semuaLengkap = konsistensi.every((item) => item.persen === 100);
+  const semuaLengkap =
+    tanggalWajib.length > 0 &&
+    konsistensi.every((item) => item.persen === 100);
   const terendah = konsistensi.reduce((a, b) => (b.persen < a.persen ? b : a));
-  const wawasan = semuaLengkap
-    ? "Semua sholat lengkap pekan ini"
-    : `${terendah.nama} paling perlu diperhatikan pekan ini (${terendah.persen}%).`;
+  const wawasan =
+    tanggalWajib.length === 0
+      ? "Tidak ada hari wajib sholat pekan ini."
+      : semuaLengkap
+        ? "Semua sholat lengkap pekan ini"
+        : `${terendah.nama} paling perlu diperhatikan pekan ini (${terendah.persen}%).`;
 
   const totalTilawah = hari.reduce((total, item) => total + item.tilawah, 0);
   const totalSebelumnya = Array.from({ length: HARI_PEKAN }, (_, indeks) =>
@@ -164,7 +198,13 @@ export function hitungMingguan(
 
   let hariTerbaik: HariTerbaik | null = null;
   for (const item of hari) {
-    if (item.status === "kosong") continue;
+    if (
+      item.status === "kosong" ||
+      item.status === "haid" ||
+      item.status === "sakit"
+    ) {
+      continue;
+    }
     if (
       !hariTerbaik ||
       item.sholat > hariTerbaik.sholat ||
@@ -182,7 +222,7 @@ export function hitungMingguan(
   return {
     hari,
     totalSholat,
-    totalSholatMaksimal: HARI_PEKAN * SHOLAT.length,
+    totalSholatMaksimal: tanggalWajib.length * SHOLAT.length,
     konsistensi,
     wawasan,
     tilawah: {
@@ -217,15 +257,18 @@ export function ringkasanLaporan(
   let totalHalaman = 0;
   let beruntunTerpanjang = 0;
   let beruntunBerjalan = 0;
+  let hariWajib = 0;
 
   for (const tanggal of daftarTanggal) {
-    const ringkasan = ringkasanHarian(peta.get(tanggal));
+    const log = peta.get(tanggal);
+    const ringkasan = ringkasanHarian(log);
     if (ringkasan.status === "penuh") hariLengkap += 1;
     totalSholat += ringkasan.sholat;
     if (ringkasan.puasa) hariPuasa += 1;
     totalHalaman += ringkasan.halaman;
+    if (log?.catatan.condition !== "haid") hariWajib += 1;
 
-    if (ringkasan.status !== "kosong") {
+    if (hariAktifAtauHaid(log)) {
       beruntunBerjalan += 1;
       if (beruntunBerjalan > beruntunTerpanjang) {
         beruntunTerpanjang = beruntunBerjalan;
@@ -237,7 +280,7 @@ export function ringkasanLaporan(
 
   return {
     totalHari: daftarTanggal.length,
-    totalSholatMaksimal: daftarTanggal.length * SHOLAT.length,
+    totalSholatMaksimal: hariWajib * SHOLAT.length,
     hariLengkap,
     totalSholat,
     hariPuasa,

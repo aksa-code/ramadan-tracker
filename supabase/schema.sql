@@ -30,6 +30,7 @@ create table public.daily_logs (
   fasting boolean not null default false,
   tilawah_pages int not null default 0,
   note text,
+  condition text check (condition is null or condition in ('haid', 'sakit')),
   unique (user_id, log_date)
 );
 
@@ -63,28 +64,17 @@ create policy "log: hapus milik sendiri"
   on public.daily_logs for delete
   using (auth.uid() = user_id);
 
--- Buat profil otomatis saat daftar; jika email sudah punya pembelian, langsung premium
+-- Buat profil otomatis saat daftar; premium hanya lewat klaim kode pesanan
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
 security definer
 set search_path = public
 as $$
-declare
-  v_purchase uuid;
 begin
-  select id into v_purchase
-  from public.purchases
-  where lower(email) = lower(new.email) and claimed_by is null
-  order by created_at
-  limit 1;
-
-  insert into public.profiles (id, email, is_premium)
-  values (new.id, new.email, v_purchase is not null);
-
-  if v_purchase is not null then
-    update public.purchases set claimed_by = new.id where id = v_purchase;
-  end if;
+  insert into public.profiles (id, email)
+  values (new.id, new.email)
+  on conflict (id) do nothing;
 
   return new;
 end;

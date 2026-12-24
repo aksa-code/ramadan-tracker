@@ -91,26 +91,67 @@ assert.deepEqual(
     [{ log_date: "2026-12-20", tilawah_pages: 2 }, { log_date: "2026-12-21", tilawah_pages: 8 }],
     [{ read_date: "2026-12-21", page: 1 }, { read_date: "2026-12-21", page: 2 }, { read_date: "2026-12-21", page: 3 }, { read_date: "2026-12-21", page: 4 }, { read_date: "2026-12-21", page: 5 }, { read_date: "2026-12-21", page: 6 }, { read_date: "2026-12-21", page: 7 }, { read_date: "2026-12-21", page: 8 }]
   ),
-  [{ read_date: "2026-12-20", page: 9 }, { read_date: "2026-12-20", page: 10 }]
+  {
+    tambah: [
+      { read_date: "2026-12-20", page: 9 },
+      { read_date: "2026-12-20", page: 10 },
+    ],
+    hapus: [],
+  }
 );
 assert.deepEqual(
   rencanaSinkronQuran(
     [{ log_date: "2026-12-20", tilawah_pages: 1 }],
     [{ read_date: "2026-12-20", page: 1 }]
   ),
-  []
+  { tambah: [], hapus: [] }
 );
 assert.deepEqual(
   rencanaSinkronQuran(
     [{ log_date: "2026-12-20", tilawah_pages: 3 }, { log_date: "2026-12-21", tilawah_pages: 1 }],
     []
   ),
-  [
-    { read_date: "2026-12-20", page: 1 },
-    { read_date: "2026-12-20", page: 2 },
-    { read_date: "2026-12-20", page: 3 },
-    { read_date: "2026-12-21", page: 4 },
-  ]
+  {
+    tambah: [
+      { read_date: "2026-12-20", page: 1 },
+      { read_date: "2026-12-20", page: 2 },
+      { read_date: "2026-12-20", page: 3 },
+      { read_date: "2026-12-21", page: 4 },
+    ],
+    hapus: [],
+  }
+);
+assert.deepEqual(
+  rencanaSinkronQuran(
+    [{ log_date: "2026-12-21", tilawah_pages: 6 }],
+    [{ read_date: "2026-12-21", page: 6 }]
+  ),
+  {
+    tambah: [1, 2, 3, 4, 5].map((page) => ({
+      read_date: "2026-12-21",
+      page,
+    })),
+    hapus: [],
+  }
+);
+assert.deepEqual(
+  rencanaSinkronQuran(
+    [{ log_date: "2026-12-21", tilawah_pages: 6 }],
+    [6, 7, 8, 9, 10, 11].map((page) => ({
+      read_date: "2026-12-21",
+      page,
+    }))
+  ),
+  {
+    tambah: [1, 2, 3, 4, 5].map((page) => ({
+      read_date: "2026-12-21",
+      page,
+    })),
+    hapus: [7, 8, 9, 10, 11].map((page) => ({
+      read_date: "2026-12-21",
+      page,
+    })),
+  }
 );
 
 console.log("quran: ok");

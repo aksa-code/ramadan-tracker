@@ -6,8 +6,8 @@ import KolomSandi from "@/components/kolom-sandi";
 import Logo from "@/components/logo";
 import { createClient } from "@/lib/supabase/client";
 
-type Mode = "masuk" | "daftar";
-type Status = "idle" | "loading" | "cek-email" | "error";
+type Mode = "masuk" | "daftar" | "lupa";
+type Status = "idle" | "loading" | "reset-terkirim" | "error";
 
 const POLA_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const SANDI_MIN = 6;
@@ -63,14 +63,6 @@ function pesanGagal(
   return bawaan;
 }
 
-function perluVerifikasi(error: { code?: string; message: string }) {
-  const teks = `${error.code ?? ""} ${error.message}`.toLowerCase();
-  return (
-    teks.includes("email not confirmed") ||
-    teks.includes("email_not_confirmed")
-  );
-}
-
 export default function LoginForm({ galatTautanAwal }: { galatTautanAwal: boolean }) {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("masuk");
@@ -78,7 +70,6 @@ export default function LoginForm({ galatTautanAwal }: { galatTautanAwal: boolea
   const [sandi, setSandi] = useState("");
   const [status, setStatus] = useState<Status>("idle");
   const [pesanError, setPesanError] = useState("");
-  const [bisaKirimUlang, setBisaKirimUlang] = useState(false);
   const [galatTautan, setGalatTautan] = useState(galatTautanAwal);
   const inputEmailRef = useRef<HTMLInputElement>(null);
 
@@ -92,7 +83,6 @@ export default function LoginForm({ galatTautanAwal }: { galatTautanAwal: boolea
     setMode(baru);
     setStatus("idle");
     setPesanError("");
-    setBisaKirimUlang(false);
     setGalatTautan(false);
     setSandi("");
   }
@@ -122,9 +112,21 @@ export default function LoginForm({ galatTautanAwal }: { galatTautanAwal: boolea
     }
 
     setPesanError("");
-    setBisaKirimUlang(false);
     setStatus("loading");
     const supabase = createClient();
+
+    if (mode === "lupa") {
+      const { error } = await supabase.auth.resetPasswordForEmail(emailBersih, {
+        redirectTo: `${window.location.origin}/auth/reset`,
+      });
+      if (error) {
+        setPesanError(pesanGagal(error, "Tautan gagal dikirim. Coba lagi."));
+        setStatus("error");
+        return;
+      }
+      setStatus("reset-terkirim");
+      return;
+    }
 
     if (mode === "masuk") {
       const { error } = await supabase.auth.signInWithPassword({
@@ -133,7 +135,6 @@ export default function LoginForm({ galatTautanAwal }: { galatTautanAwal: boolea
       });
       if (error) {
         setPesanError(pesanGagal(error, "Gagal masuk. Coba lagi."));
-        setBisaKirimUlang(perluVerifikasi(error));
         setStatus("error");
         return;
       }
@@ -158,31 +159,13 @@ export default function LoginForm({ galatTautanAwal }: { galatTautanAwal: boolea
         router.refresh();
         return;
       }
-      if (data.user?.identities?.length === 0) {
-        setPesanError("Email ini sudah terdaftar. Silakan masuk.");
-        setStatus("error");
-        return;
-      }
-      setStatus("cek-email");
-    }
-  }
-
-  async function kirimUlangVerifikasi() {
-    setPesanError("");
-    setStatus("loading");
-    const { error } = await createClient().auth.resend({
-      type: "signup",
-      email: lengkapiEmail(email),
-      options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
-    });
-    if (error) {
       setPesanError(
-        pesanGagal(error, "Email verifikasi gagal dikirim ulang. Coba lagi.")
+        data.user?.identities?.length === 0
+          ? "Email ini sudah terdaftar. Silakan masuk."
+          : "Pendaftaran belum selesai. Coba masuk atau hubungi admin."
       );
       setStatus("error");
-      return;
     }
-    setStatus("cek-email");
   }
 
   return (
@@ -271,31 +254,40 @@ export default function LoginForm({ galatTautanAwal }: { galatTautanAwal: boolea
         <div className="mx-auto w-full max-w-[560px] px-5 pb-10 lg:flex lg:max-w-none lg:items-center lg:justify-center lg:px-0 lg:pb-0">
           <div className="-mt-10 w-full space-y-4 lg:mt-0 lg:max-w-[440px]">
             <section className="rounded-card bg-card p-5 shadow-card lg:p-7">
-              {status === "cek-email" ? (
+              {status === "reset-terkirim" ? (
                 <div role="status">
-                  <h2 className="text-[16px] font-extrabold">
-                    Tautan verifikasi dikirim
-                  </h2>
+                  <h2 className="text-[16px] font-extrabold">Cek emailmu</h2>
                   <p className="mt-1 text-[13px] text-muted">
-                    Buka email di{" "}
+                    Kalau{" "}
                     <strong className="break-all font-semibold text-ink">
                       {lengkapiEmail(email)}
-                    </strong>
-                    , lalu klik tautannya untuk masuk.
+                    </strong>{" "}
+                    terdaftar, tautan untuk membuat kata sandi baru sudah
+                    dikirim. Buka tautan itu, lalu atur kata sandi barumu.
                   </p>
                   <button
                     type="button"
                     onClick={() => gantiMode("masuk")}
                     className="mt-4 inline-flex min-h-11 items-center justify-center rounded-full border border-line px-4 text-[14px] font-semibold text-ink transition-colors hover:bg-bg"
                   >
-                    Ke halaman masuk
+                    Kembali ke halaman masuk
                   </button>
                 </div>
               ) : (
                 <>
                   <h2 className="text-[16px] font-extrabold">
-                    {mode === "masuk" ? "Masuk ke akunmu" : "Buat akun baru"}
+                    {mode === "masuk"
+                      ? "Masuk ke akunmu"
+                      : mode === "daftar"
+                        ? "Buat akun baru"
+                        : "Atur ulang kata sandi"}
                   </h2>
+                  {mode === "lupa" && (
+                    <p className="mt-1 text-[13px] text-muted">
+                      Masukkan email akunmu. Kami kirim tautan untuk membuat
+                      kata sandi baru.
+                    </p>
+                  )}
                   {galatTautan && (
                     <p
                       role="alert"
@@ -350,35 +342,52 @@ export default function LoginForm({ galatTautanAwal }: { galatTautanAwal: boolea
                       </p>
                     </div>
 
-                    <label
-                      htmlFor="sandi"
-                      className="mt-4 block text-[13px] font-semibold text-muted"
-                    >
-                      Kata sandi
-                    </label>
-                    <KolomSandi
-                      key={mode}
-                      id="sandi"
-                      name="sandi"
-                      autoComplete={
-                        mode === "daftar" ? "new-password" : "current-password"
-                      }
-                      value={sandi}
-                      onChange={setSandi}
-                      invalid={status === "error"}
-                      describedBy={
-                        status === "error" ? "form-error" : "sandi-bantuan"
-                      }
-                      className="mt-2"
-                    />
-                    <p
-                      id="sandi-bantuan"
-                      className="mt-2 text-[12px] text-muted"
-                    >
-                      {mode === "daftar"
-                        ? `Minimal ${SANDI_MIN} karakter.`
-                        : "Kata sandi akunmu."}
-                    </p>
+                    {mode !== "lupa" && (
+                      <>
+                        <label
+                          htmlFor="sandi"
+                          className="mt-4 block text-[13px] font-semibold text-muted"
+                        >
+                          Kata sandi
+                        </label>
+                        <KolomSandi
+                          key={mode}
+                          id="sandi"
+                          name="sandi"
+                          autoComplete={
+                            mode === "daftar"
+                              ? "new-password"
+                              : "current-password"
+                          }
+                          value={sandi}
+                          onChange={setSandi}
+                          invalid={status === "error"}
+                          describedBy={
+                            status === "error" ? "form-error" : "sandi-bantuan"
+                          }
+                          className="mt-2"
+                        />
+                        <p
+                          id="sandi-bantuan"
+                          className="mt-2 text-[12px] text-muted"
+                        >
+                          {mode === "daftar"
+                            ? `Minimal ${SANDI_MIN} karakter.`
+                            : "Kata sandi akunmu."}
+                        </p>
+                        {mode === "masuk" && (
+                          <div className="mt-1 flex justify-end">
+                            <button
+                              type="button"
+                              onClick={() => gantiMode("lupa")}
+                              className="inline-flex min-h-11 items-center text-[13px] font-semibold text-primary underline decoration-primary/30 underline-offset-4"
+                            >
+                              Lupa kata sandi?
+                            </button>
+                          </div>
+                        )}
+                      </>
+                    )}
 
                     <button
                       type="submit"
@@ -386,46 +395,54 @@ export default function LoginForm({ galatTautanAwal }: { galatTautanAwal: boolea
                       className="mt-5 inline-flex min-h-[52px] w-full items-center justify-center rounded-full bg-primary px-5 text-[16px] font-bold text-white transition-colors hover:bg-primary-dark disabled:opacity-60"
                     >
                       {status === "loading"
-                        ? "Memproses..."
-                        : mode === "masuk"
-                          ? "Masuk"
-                          : "Daftar"}
+                        ? mode === "lupa"
+                          ? "Mengirim..."
+                          : "Memproses..."
+                        : mode === "lupa"
+                          ? "Kirim tautan"
+                          : mode === "masuk"
+                            ? "Masuk"
+                            : "Daftar"}
                     </button>
 
                     {status === "error" && (
-                      <>
-                        <p
-                          id="form-error"
-                          role="alert"
-                          className="mt-3 text-[13px] font-semibold text-danger"
-                        >
-                          {pesanError}
-                        </p>
-                        {bisaKirimUlang && (
-                          <button
-                            type="button"
-                            onClick={kirimUlangVerifikasi}
-                            className="mt-1 min-h-11 text-[13px] font-semibold text-primary underline decoration-primary/30 underline-offset-4"
-                          >
-                            Kirim ulang email verifikasi
-                          </button>
-                        )}
-                      </>
+                      <p
+                        id="form-error"
+                        role="alert"
+                        className="mt-3 text-[13px] font-semibold text-danger"
+                      >
+                        {pesanError}
+                      </p>
                     )}
                   </form>
 
-                  <p className="mt-4 text-[13px] text-muted">
-                    {mode === "masuk" ? "Belum punya akun? " : "Sudah punya akun? "}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        gantiMode(mode === "masuk" ? "daftar" : "masuk")
-                      }
-                      className="min-h-11 font-semibold text-primary underline decoration-primary/30 underline-offset-4"
-                    >
-                      {mode === "masuk" ? "Daftar" : "Masuk"}
-                    </button>
-                  </p>
+                  {mode === "lupa" ? (
+                    <p className="mt-4 text-[13px] text-muted">
+                      Ingat kata sandimu?{" "}
+                      <button
+                        type="button"
+                        onClick={() => gantiMode("masuk")}
+                        className="min-h-11 font-semibold text-primary underline decoration-primary/30 underline-offset-4"
+                      >
+                        Masuk
+                      </button>
+                    </p>
+                  ) : (
+                    <p className="mt-4 text-[13px] text-muted">
+                      {mode === "masuk"
+                        ? "Belum punya akun? "
+                        : "Sudah punya akun? "}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          gantiMode(mode === "masuk" ? "daftar" : "masuk")
+                        }
+                        className="min-h-11 font-semibold text-primary underline decoration-primary/30 underline-offset-4"
+                      >
+                        {mode === "masuk" ? "Daftar" : "Masuk"}
+                      </button>
+                    </p>
+                  )}
                 </>
               )}
             </section>

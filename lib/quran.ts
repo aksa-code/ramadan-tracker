@@ -109,39 +109,75 @@ export function rencanaTandaHalaman(
 export function rencanaSinkronQuran(
   logs: { log_date: string; tilawah_pages: number }[],
   reads: { read_date: string; page: number }[]
-): { read_date: string; page: number }[] {
-  const target = new Map<string, number>();
+): {
+  tambah: { read_date: string; page: number }[];
+  hapus: { read_date: string; page: number }[];
+} {
+  const kuota = new Map<string, number>();
   for (const log of logs) {
     const tanggal = typeof log.log_date === "string" ? log.log_date : "";
     const nilai = Number.isFinite(log.tilawah_pages)
       ? Math.min(Math.max(Math.trunc(log.tilawah_pages), 0), 9999)
       : 0;
-    if (tanggal && nilai > 0) target.set(tanggal, (target.get(tanggal) ?? 0) + nilai);
+    if (tanggal && nilai > 0) {
+      kuota.set(tanggal, (kuota.get(tanggal) ?? 0) + nilai);
+    }
   }
 
-  const perTanggal = new Map<string, number[]>();
-  let maks = 0;
-  for (const baca of reads) {
-    const tanggal = typeof baca.read_date === "string" ? baca.read_date : "";
-    const halaman = Number(baca.page);
-    if (!tanggal || !Number.isInteger(halaman) || halaman < 1 || halaman > TOTAL_HALAMAN) continue;
-    const daftar = perTanggal.get(tanggal) ?? [];
-    daftar.push(halaman);
-    perTanggal.set(tanggal, daftar);
-    if (halaman > maks) maks = halaman;
+  const tanggalUrut = [...kuota.keys()].sort();
+  const sisaKuota = new Map<string, number>();
+  let total = 0;
+  for (const tanggal of tanggalUrut) {
+    const izin = Math.min(kuota.get(tanggal) ?? 0, TOTAL_HALAMAN - total);
+    if (izin > 0) {
+      sisaKuota.set(tanggal, izin);
+      total += izin;
+    }
+  }
+
+  const bacaUrut = reads
+    .map((baca) => ({
+      tanggal: typeof baca.read_date === "string" ? baca.read_date : "",
+      halaman: Number(baca.page),
+    }))
+    .filter(
+      (baca) =>
+        baca.tanggal &&
+        Number.isInteger(baca.halaman) &&
+        baca.halaman >= 1 &&
+        baca.halaman <= TOTAL_HALAMAN
+    )
+    .sort(
+      (a, b) =>
+        a.tanggal.localeCompare(b.tanggal) || a.halaman - b.halaman
+    );
+
+  const hapus: { read_date: string; page: number }[] = [];
+  const terpakai = new Set<number>();
+  for (const { tanggal, halaman } of bacaUrut) {
+    const sisa = sisaKuota.get(tanggal) ?? 0;
+    if (sisa <= 0 || halaman > total || terpakai.has(halaman)) {
+      hapus.push({ read_date: tanggal, page: halaman });
+      continue;
+    }
+    terpakai.add(halaman);
+    sisaKuota.set(tanggal, sisa - 1);
+  }
+
+  const belumAda: number[] = [];
+  for (let halaman = 1; halaman <= total; halaman += 1) {
+    if (!terpakai.has(halaman)) belumAda.push(halaman);
   }
 
   const tambah: { read_date: string; page: number }[] = [];
-  for (const tanggal of [...target.keys()].sort()) {
-    const daftar = perTanggal.get(tanggal) ?? [];
-    const ada = new Set(daftar).size;
-    const perlu = Math.min(target.get(tanggal) ?? 0, TOTAL_HALAMAN);
-    let kurang = perlu - ada;
-    while (kurang > 0 && maks < TOTAL_HALAMAN) {
-      maks += 1;
-      tambah.push({ read_date: tanggal, page: maks });
-      kurang -= 1;
+  let indeks = 0;
+  for (const tanggal of tanggalUrut) {
+    let sisa = sisaKuota.get(tanggal) ?? 0;
+    while (sisa > 0 && indeks < belumAda.length) {
+      tambah.push({ read_date: tanggal, page: belumAda[indeks] });
+      indeks += 1;
+      sisa -= 1;
     }
   }
-  return tambah;
+  return { tambah, hapus };
 }

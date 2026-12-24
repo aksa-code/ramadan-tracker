@@ -107,20 +107,7 @@ export default async function QuranPage({
   let halamanTerakhir = 0;
 
   if (premium) {
-    const [hariRes, terakhirRes, logRes, bacaRes] = await Promise.all([
-      supabase
-        .from("quran_reads")
-        .select("page")
-        .eq("user_id", user.sub)
-        .eq("read_date", hariIni),
-      supabase
-        .from("quran_reads")
-        .select("page")
-        .eq("user_id", user.sub)
-        .order("read_date", { ascending: false })
-        .order("page", { ascending: false })
-        .limit(1)
-        .maybeSingle(),
+    const [logRes, bacaRes] = await Promise.all([
       supabase
         .from("daily_logs")
         .select("log_date,tilawah_pages")
@@ -132,61 +119,81 @@ export default async function QuranPage({
         .eq("user_id", user.sub),
     ]);
 
-    if (hariRes.error) {
-      console.error("Gagal memuat bacaan hari ini:", hariRes.error.code);
-    } else {
-      halamanHariIni = (hariRes.data ?? [])
-        .map((baris) => Number(baris.page))
-        .filter(
-          (n) => Number.isInteger(n) && n >= 1 && n <= TOTAL_HALAMAN
-        );
-    }
-
-    if (terakhirRes.error) {
-      console.error("Gagal memuat halaman terakhir:", terakhirRes.error.code);
-    } else if (terakhirRes.data) {
-      const nomorTerakhir = Number(terakhirRes.data.page);
-      if (
-        Number.isInteger(nomorTerakhir) &&
-        nomorTerakhir >= 1 &&
-        nomorTerakhir <= TOTAL_HALAMAN
-      ) {
-        halamanTerakhir = nomorTerakhir;
-      }
-    }
+    let baca = (bacaRes.data ?? []).map((r) => ({
+      read_date: String(r.read_date),
+      page: Number(r.page),
+    }));
 
     if (!logRes.error && !bacaRes.error) {
-      const tambah = rencanaSinkronQuran(
+      const rencana = rencanaSinkronQuran(
         (logRes.data ?? []).map((r) => ({
           log_date: String(r.log_date),
           tilawah_pages: Number(r.tilawah_pages),
         })),
-        (bacaRes.data ?? []).map((r) => ({
-          read_date: String(r.read_date),
-          page: Number(r.page),
-        }))
+        baca
       );
-      if (tambah.length > 0) {
+
+      const hapusPerTanggal = new Map<string, number[]>();
+      for (const row of rencana.hapus) {
+        const daftar = hapusPerTanggal.get(row.read_date) ?? [];
+        daftar.push(row.page);
+        hapusPerTanggal.set(row.read_date, daftar);
+      }
+      let sinkron = true;
+      for (const [tanggal, halaman] of hapusPerTanggal) {
+        const { error } = await supabase
+          .from("quran_reads")
+          .delete()
+          .eq("user_id", user.sub)
+          .eq("read_date", tanggal)
+          .in("page", halaman);
+        if (error) {
+          console.error("Gagal menyinkronkan bacaan Quran:", error.code);
+          sinkron = false;
+          break;
+        }
+      }
+      if (sinkron && rencana.hapus.length > 0) {
+        baca = baca.filter(
+          (row) =>
+            !rencana.hapus.some(
+              (hapus) =>
+                hapus.read_date === row.read_date && hapus.page === row.page
+            )
+        );
+      }
+
+      if (sinkron && rencana.tambah.length > 0) {
         const { error } = await supabase.from("quran_reads").upsert(
-          tambah.map((row) => ({ user_id: user.sub, ...row })),
+          rencana.tambah.map((row) => ({ user_id: user.sub, ...row })),
           { onConflict: "user_id,read_date,page", ignoreDuplicates: true }
         );
-        if (!error) {
-          halamanTerakhir = Math.max(halamanTerakhir, ...tambah.map((r) => r.page));
-          for (const row of tambah) {
-            if (row.read_date === hariIni) halamanHariIni.push(row.page);
-          }
-          if (halamanHariIni.length > 0) {
-            halamanHariIni = [...new Set(halamanHariIni)].sort((a, b) => a - b);
-          }
-        } else {
+        if (error) {
           console.error("Gagal menyinkronkan bacaan Quran:", error.code);
+        } else {
+          baca = [...baca, ...rencana.tambah];
         }
       }
     } else {
       if (logRes.error) console.error("Gagal memuat log tilawah:", logRes.error.code);
       if (bacaRes.error) console.error("Gagal memuat tanda Quran:", bacaRes.error.code);
     }
+
+    const sah = baca.filter(
+      (row) =>
+        row.read_date &&
+        Number.isInteger(row.page) &&
+        row.page >= 1 &&
+        row.page <= TOTAL_HALAMAN
+    );
+    halamanHariIni = [
+      ...new Set(
+        sah
+          .filter((row) => row.read_date === hariIni)
+          .map((row) => row.page)
+      ),
+    ].sort((a, b) => a - b);
+    halamanTerakhir = sah.reduce((maks, row) => Math.max(maks, row.page), 0);
   }
 
   const nomor =

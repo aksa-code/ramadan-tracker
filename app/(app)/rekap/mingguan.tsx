@@ -22,7 +22,16 @@ export default function Mingguan({ data }: Props) {
   let judulMotivasi: string;
   let isiMotivasi: string;
 
-  if (hariIniKosong && kemarinKosong) {
+  if (hariIni.status === "haid") {
+    judulMotivasi = "Hari ini haid";
+    isiMotivasi = "Sholat dan puasa tidak wajib. Streak tetap berjalan.";
+  } else if (hariIni.status === "sakit") {
+    judulMotivasi = "Hari ini sakit";
+    isiMotivasi = "Catat ibadah yang masih mampu dilakukan.";
+  } else if (kemarin.status === "sakit" && hariIniKosong) {
+    judulMotivasi = "Kemarin sakit, hari ini belum tercatat";
+    isiMotivasi = "Kalau sudah mampu, mulai satu ibadah dulu.";
+  } else if (hariIniKosong && kemarinKosong) {
     judulMotivasi = "Belum ada catatan hari ini";
     isiMotivasi = "Dua hari terakhir masih kosong. Mulai satu ibadah dulu sudah cukup.";
   } else if (kemarinKosong) {

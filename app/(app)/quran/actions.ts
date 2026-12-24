@@ -1,6 +1,7 @@
 "use server";
 
-import { TOTAL_HALAMAN } from "@/lib/quran";
+import { revalidatePath } from "next/cache";
+import { TOTAL_HALAMAN, hitungTilawahSetelahTanda } from "@/lib/quran";
 import { createClient } from "@/lib/supabase/server";
 import { tanggalHariIni } from "@/lib/tanggal";
 
@@ -39,61 +40,115 @@ export async function catatHalamanQuran(
   if (!Number.isInteger(nomor) || nomor < 1 || nomor > TOTAL_HALAMAN) {
     return { ok: false, pesan: "Halaman tidak valid." };
   }
+  const mauTandai = tandai === true;
 
   const hariIni = tanggalHariIni();
-
-  if (tandai) {
-    const { error } = await supabase.from("quran_reads").upsert(
-      { user_id: user.sub, read_date: hariIni, page: nomor },
-      { onConflict: "user_id,read_date,page", ignoreDuplicates: true }
-    );
-    if (error) return { ok: false, pesan: "Gagal menyimpan. Coba lagi." };
-  } else {
-    const { error } = await supabase
+  const [hariRes, logRes] = await Promise.all([
+    supabase
       .from("quran_reads")
-      .delete()
+      .select("page")
       .eq("user_id", user.sub)
-      .eq("read_date", hariIni)
-      .eq("page", nomor);
-    if (error) return { ok: false, pesan: "Gagal menyimpan. Coba lagi." };
+      .eq("read_date", hariIni),
+    supabase
+      .from("daily_logs")
+      .select("tilawah_pages")
+      .eq("user_id", user.sub)
+      .eq("log_date", hariIni)
+      .maybeSingle(),
+  ]);
+
+  if (hariRes.error || logRes.error) {
+    return { ok: false, pesan: "Gagal memuat tilawah hari ini." };
   }
 
-  const { data: baris, error: errorBaris } = await supabase
-    .from("quran_reads")
-    .select("page")
-    .eq("user_id", user.sub)
-    .eq("read_date", hariIni);
-
-  if (errorBaris) {
-    return { ok: false, pesan: "Gagal memuat progres hari ini." };
-  }
-
-  const halamanHariIni = (baris ?? [])
+  const halamanLama = (hariRes.data ?? [])
     .map((item) => Number(item.page))
     .filter(
       (n) => Number.isInteger(n) && n >= 1 && n <= TOTAL_HALAMAN
     );
-  const jumlah = halamanHariIni.length;
-  const terakhir = halamanHariIni.reduce((maks, n) => Math.max(maks, n), 0);
+  const tilawahLama =
+    typeof logRes.data?.tilawah_pages === "number" &&
+    Number.isFinite(logRes.data.tilawah_pages)
+      ? Math.min(Math.max(Math.trunc(logRes.data.tilawah_pages), 0), 9999)
+      : 0;
+  const sudahDitandai = halamanLama.includes(nomor);
+  const berubah = mauTandai ? !sudahDitandai : sudahDitandai;
+  let halamanBaru = halamanLama;
 
-  if (jumlah > 0) {
-    const { error } = await supabase.from("daily_logs").upsert(
-      { user_id: user.sub, log_date: hariIni, tilawah_pages: jumlah },
-      { onConflict: "user_id,log_date" }
-    );
-    if (error) {
-      console.error("Gagal menyinkronkan tilawah harian:", error.code);
+  if (berubah) {
+    if (mauTandai) {
+      const { data: masuk, error } = await supabase
+        .from("quran_reads")
+        .upsert(
+          { user_id: user.sub, read_date: hariIni, page: nomor },
+          { onConflict: "user_id,read_date,page", ignoreDuplicates: true }
+        )
+        .select("page");
+      if (error) return { ok: false, pesan: "Gagal menyimpan. Coba lagi." };
+      if (!masuk || masuk.length === 0) {
+        return { ok: false, pesan: "Status halaman berubah. Coba lagi." };
+      }
+      halamanBaru = [...halamanLama, nomor];
+    } else {
+      const { data: keluar, error } = await supabase
+        .from("quran_reads")
+        .delete()
+        .eq("user_id", user.sub)
+        .eq("read_date", hariIni)
+        .eq("page", nomor)
+        .select("page");
+      if (error) return { ok: false, pesan: "Gagal menyimpan. Coba lagi." };
+      if (!keluar || keluar.length === 0) {
+        return { ok: false, pesan: "Status halaman berubah. Coba lagi." };
+      }
+      halamanBaru = halamanLama.filter((n) => n !== nomor);
     }
-  } else {
-    const { error } = await supabase
-      .from("daily_logs")
-      .update({ tilawah_pages: 0 })
-      .eq("user_id", user.sub)
-      .eq("log_date", hariIni);
-    if (error) {
-      console.error("Gagal menyinkronkan tilawah harian:", error.code);
+
+    const tilawahBaru = hitungTilawahSetelahTanda(
+      tilawahLama,
+      halamanLama.length,
+      halamanBaru.length
+    );
+
+    if (tilawahBaru !== tilawahLama) {
+      const { error } = await supabase.from("daily_logs").upsert(
+        { user_id: user.sub, log_date: hariIni, tilawah_pages: tilawahBaru },
+        { onConflict: "user_id,log_date" }
+      );
+      if (error) {
+        console.error("Gagal menyinkronkan tilawah harian:", error.code);
+        if (mauTandai) {
+          const { error: batal } = await supabase
+            .from("quran_reads")
+            .delete()
+            .eq("user_id", user.sub)
+            .eq("read_date", hariIni)
+            .eq("page", nomor);
+          if (batal) {
+            console.error("Gagal mengembalikan tanda halaman:", batal.code);
+          }
+        } else {
+          const { error: balik } = await supabase.from("quran_reads").insert({
+            user_id: user.sub,
+            read_date: hariIni,
+            page: nomor,
+          });
+          if (balik) {
+            console.error("Gagal mengembalikan tanda halaman:", balik.code);
+          }
+        }
+        return {
+          ok: false,
+          pesan: "Gagal menyimpan tilawah hari ini. Coba lagi.",
+        };
+      }
     }
   }
 
-  return { ok: true, ditandai: tandai, jumlah, terakhir };
+  const jumlah = halamanBaru.length;
+  const terakhir = halamanBaru.reduce((maks, n) => Math.max(maks, n), 0);
+  revalidatePath("/hari-ini");
+  revalidatePath("/rekap");
+  revalidatePath("/laporan");
+  return { ok: true, ditandai: halamanBaru.includes(nomor), jumlah, terakhir };
 }

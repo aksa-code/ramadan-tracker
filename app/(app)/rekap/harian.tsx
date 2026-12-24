@@ -1,19 +1,25 @@
 import { adaAktivitas } from "@/lib/ibadah";
+import IkonStreak from "../ikon-streak";
 import {
   type LogRekap,
   type StatusHari,
+  kekuranganHari,
   ringkasanHarian,
   statusHari,
 } from "@/lib/rekap";
 import {
   geserTanggal,
+  hariKeRamadan,
   hitungStreak,
   labelTanggal,
 } from "@/lib/tanggal";
+import type { DataStory } from "@/lib/story";
+import Story from "./story";
 
 type Props = {
   logs: LogRekap[];
   hariIni: string;
+  dalamRamadan: boolean;
 };
 
 const KARTU = "rounded-card bg-card p-5 shadow-card";
@@ -21,16 +27,20 @@ const KARTU = "rounded-card bg-card p-5 shadow-card";
 const KELAS_STATUS: Record<StatusHari, string> = {
   penuh: "bg-primary text-white",
   sebagian: "bg-partial text-[#0b3b24]",
-  kosong: "bg-missed text-muted",
+  haid: "bg-line text-ink",
+  sakit: "bg-missed text-ink",
+  kosong: "border border-dashed border-dash bg-card text-muted",
 };
 
 const KETERANGAN_STATUS: Record<StatusHari, string> = {
-  penuh: "kelima sholat tercatat",
+  penuh: "semua ibadah tercatat",
   sebagian: "sebagian tercatat",
+  haid: "haid, sholat dan puasa tidak wajib",
+  sakit: "sakit, belum ada catatan",
   kosong: "belum ada catatan",
 };
 
-export default function Harian({ logs, hariIni }: Props) {
+export default function Harian({ logs, hariIni, dalamRamadan }: Props) {
   const peta = new Map(logs.map((item) => [item.tanggal, item]));
   const logHariIni = peta.get(hariIni);
   const ringkasan = ringkasanHarian(logHariIni);
@@ -39,22 +49,57 @@ export default function Harian({ logs, hariIni }: Props) {
   const tanggalPekan = Array.from({ length: 7 }, (_, indeks) =>
     geserTanggal(hariIni, indeks - 6)
   );
-  const deret = tanggalPekan.map((tanggal) => ({
-    tanggal,
-    label: labelTanggal(tanggal),
-    status: statusHari(peta.get(tanggal)),
-  }));
+  const deret = tanggalPekan.map((tanggal) => {
+    const log = peta.get(tanggal);
+    return {
+      tanggal,
+      label: labelTanggal(tanggal),
+      status: statusHari(log),
+      kurang: kekuranganHari(log),
+    };
+  });
   const hariAktifPekan = deret.filter(
     (item) => item.status !== "kosong"
   ).length;
+  const sebagianPekan = deret.filter((item) => item.status === "sebagian");
 
   const tanggalAktif = logs
-    .filter((item) => adaAktivitas(item.catatan))
+    .filter(
+      (item) =>
+        adaAktivitas(item.catatan) || item.catatan.condition === "haid"
+    )
     .map((item) => item.tanggal);
-  const streak =
-    logHariIni && adaAktivitas(logHariIni.catatan)
+  const hariIniAktif =
+    logHariIni !== undefined &&
+    (adaAktivitas(logHariIni.catatan) ||
+      logHariIni.catatan.condition === "haid");
+  const streak = dalamRamadan
+    ? hariIniAktif
       ? hitungStreak(tanggalAktif, hariIni)
-      : hitungStreak(tanggalAktif, geserTanggal(hariIni, -1));
+      : hitungStreak(tanggalAktif, geserTanggal(hariIni, -1))
+    : 0;
+  const kondisiHariIni = logHariIni?.catatan.condition ?? null;
+
+  const dataStory: DataStory = {
+    tanggal: hariIni,
+    hari: label.hari,
+    angka: label.angka,
+    bulan: label.bulan,
+    dalamRamadan,
+    hariKe: hariKeRamadan(hariIni),
+    status: ringkasan.status,
+    sholat: ringkasan.sholat,
+    puasa: ringkasan.puasa,
+    haid: kondisiHariIni === "haid",
+    tilawah: ringkasan.halaman,
+    streak,
+    deret: deret.map((item) => ({
+      tanggal: item.tanggal,
+      hari: item.label.hari,
+      angka: item.label.angka,
+      status: item.status,
+    })),
+  };
 
   return (
     <>
@@ -65,6 +110,16 @@ export default function Harian({ logs, hariIni }: Props) {
             {label.hari}, {label.angka} {label.bulan}
           </p>
         </div>
+        {kondisiHariIni === "haid" && (
+          <p className="mt-3 rounded-row bg-bg px-3 py-2 text-[12px] leading-relaxed text-muted">
+            Hari ini haid. Sholat dan puasa tidak wajib, streak tetap berjalan.
+          </p>
+        )}
+        {kondisiHariIni === "sakit" && (
+          <p className="mt-3 rounded-row bg-bg px-3 py-2 text-[12px] leading-relaxed text-muted">
+            Hari ini sakit. Catat ibadah yang masih mampu dilakukan.
+          </p>
+        )}
         <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-5">
           <div>
             <dt className="text-[12px] text-muted">Sholat</dt>
@@ -76,7 +131,11 @@ export default function Harian({ logs, hariIni }: Props) {
           <div>
             <dt className="text-[12px] text-muted">Puasa</dt>
             <dd className="mt-1 text-[22px] font-extrabold leading-none">
-              {ringkasan.puasa ? "Sudah" : "Belum"}
+              {kondisiHariIni === "haid"
+                ? "Tidak wajib"
+                : ringkasan.puasa
+                  ? "Sudah"
+                  : "Belum"}
             </dd>
           </div>
           <div>
@@ -91,15 +150,29 @@ export default function Harian({ logs, hariIni }: Props) {
           </div>
           <div>
             <dt className="text-[12px] text-muted">Beruntun</dt>
-            <dd className="mt-1 text-[22px] font-extrabold leading-none tabular-nums">
+            <dd className="mt-1 flex items-center gap-2 text-[22px] font-extrabold leading-none tabular-nums">
+              <span
+                aria-hidden="true"
+                className="flex size-8 shrink-0 items-center justify-center rounded-full bg-amber text-ink"
+              >
+                <IkonStreak streak={streak} className="size-5" />
+              </span>
               {streak}
               <span className="text-[13px] font-semibold text-muted">
-                {" "}
                 hari
               </span>
             </dd>
           </div>
         </dl>
+        <div className="mt-5 flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-[13px] font-bold">Bagikan hari ini</p>
+            <p className="text-[12px] leading-relaxed text-muted">
+              Simpan ringkasan hari ini sebagai gambar 9:16.
+            </p>
+          </div>
+          <Story data={dataStory} />
+        </div>
       </section>
 
       <section className={KARTU}>
@@ -127,13 +200,38 @@ export default function Harian({ logs, hariIni }: Props) {
               </span>
               <span
                 aria-hidden="true"
-                className={`flex aspect-square w-full items-center justify-center rounded-xl text-[11px] font-semibold tabular-nums ${KELAS_STATUS[item.status]}`}
+                className={`flex aspect-square w-full flex-col items-center justify-center rounded-xl text-[11px] font-semibold leading-none tabular-nums ${KELAS_STATUS[item.status]}`}
               >
-                {item.label.angka}
+                <span>{item.label.angka}</span>
+                {(item.status === "haid" || item.status === "sakit") && (
+                  <span className="mt-0.5 text-[9px] font-bold">
+                    {item.status === "haid" ? "Haid" : "Sakit"}
+                  </span>
+                )}
               </span>
             </li>
           ))}
         </ol>
+        {sebagianPekan.length > 0 && (
+          <div className="mt-4">
+            <h3 className="text-[12px] font-semibold text-muted">
+              Belum tercatat
+            </h3>
+            <ul className="mt-1.5 space-y-1" aria-label="Ibadah belum tercatat">
+              {sebagianPekan.map((item) => (
+                <li
+                  key={item.tanggal}
+                  className="text-[12px] leading-relaxed text-muted"
+                >
+                  <span className="font-semibold text-ink">
+                    {item.label.hari}, {item.label.angka} {item.label.bulan}
+                  </span>
+                  {`: ${item.kurang.join(", ")}`}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         <ul
           aria-label="Keterangan status"
           className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted"
@@ -147,7 +245,18 @@ export default function Harian({ logs, hariIni }: Props) {
             Sebagian
           </li>
           <li className="flex items-center gap-1.5">
+            <span aria-hidden="true" className="size-2.5 rounded-[3px] bg-line" />
+            Haid
+          </li>
+          <li className="flex items-center gap-1.5">
             <span aria-hidden="true" className="size-2.5 rounded-[3px] bg-missed" />
+            Sakit
+          </li>
+          <li className="flex items-center gap-1.5">
+            <span
+              aria-hidden="true"
+              className="size-2.5 rounded-[3px] border border-dashed border-dash bg-card"
+            />
             Kosong
           </li>
         </ul>

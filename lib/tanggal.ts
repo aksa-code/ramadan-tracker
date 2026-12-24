@@ -100,3 +100,15 @@ export function hitungStreak(tanggalAktif: string[], mulai: string): number {
 
   return jumlah;
 }
+
+export type TingkatStreak = 0 | 1 | 2 | 3 | 4 | 5;
+
+export function tingkatStreak(streak: number): TingkatStreak {
+  const hari = Number.isFinite(streak) ? Math.max(0, Math.trunc(streak)) : 0;
+  if (hari >= 30) return 5;
+  if (hari >= 21) return 4;
+  if (hari >= 14) return 3;
+  if (hari >= 7) return 2;
+  if (hari >= 1) return 1;
+  return 0;
+}

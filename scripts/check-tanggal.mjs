@@ -6,6 +6,7 @@ import {
   hitungStreak,
   labelTanggal,
   tanggalHariIni,
+  tingkatStreak,
 } from "../lib/tanggal.ts";
 
 assert.equal(hariKeRamadan("2027-02-08"), 1);
@@ -25,5 +26,17 @@ assert.equal(
 );
 assert.equal(labelTanggal("2027-02-08").angka, 8);
 assert.match(tanggalHariIni(), /^\d{4}-\d{2}-\d{2}$/);
+assert.equal(tingkatStreak(0), 0);
+assert.equal(tingkatStreak(Number.NaN), 0);
+assert.equal(tingkatStreak(1), 1);
+assert.equal(tingkatStreak(6), 1);
+assert.equal(tingkatStreak(7), 2);
+assert.equal(tingkatStreak(13), 2);
+assert.equal(tingkatStreak(14), 3);
+assert.equal(tingkatStreak(20), 3);
+assert.equal(tingkatStreak(21), 4);
+assert.equal(tingkatStreak(29), 4);
+assert.equal(tingkatStreak(30), 5);
+assert.equal(tingkatStreak(60), 5);
 
 console.log("tanggal: ok");

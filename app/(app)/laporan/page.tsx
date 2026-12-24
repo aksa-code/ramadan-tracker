@@ -65,7 +65,7 @@ export default async function LaporanPage({
       .maybeSingle(),
     supabase
       .from("daily_logs")
-      .select("log_date,prayers,fasting,tilawah_pages,note")
+      .select("log_date,prayers,fasting,tilawah_pages,note,condition")
       .eq("user_id", user.sub)
       .gte("log_date", tanggalAwal)
       .lte("log_date", tanggalAkhir)
