@@ -341,6 +341,7 @@ assert.equal(labelStatusStory("penuh"), "Penuh");
 assert.equal(labelStatusStory("kosong"), "Kosong");
 assert.equal(deskripsiStatusStory("haid"), "Sholat & puasa tidak wajib");
 assert.equal(deskripsiStatusStory("sakit"), "Catat ibadah yang mampu");
+assert.equal(deskripsiStatusStory("kosong"), "Belum ada catatan hari ini");
 assert.equal(labelSholatStory({ sholat: 5, haid: false }), "5/5");
 assert.equal(labelSholatStory({ sholat: 0, haid: true }), "-");
 assert.equal(labelPuasaStory({ puasa: true, haid: false }), "Sudah");

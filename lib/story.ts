@@ -49,7 +49,7 @@ export function deskripsiStatusStory(status: StatusHari): string {
     case "sakit":
       return "Catat ibadah yang mampu";
     case "kosong":
-      return "Belum ada catatan";
+      return "Belum ada catatan hari ini";
   }
 }
 

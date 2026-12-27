@@ -28,38 +28,36 @@ const TINGGI = 1920;
 const BULAT = Math.PI * 2;
 
 const WARNA = {
-  primaryDark: "#064E32",
-  primary: "#0F7F44",
-  arcTrack: "#0A6B45",
-  amber: "#F5B921",
+  primaryDark: "#06502F",
+  amber: "#F5BC25",
+  amberInk: "#0A3320",
+  bg: "#EDF5EA",
   card: "#FFFFFF",
-  ink: "#14211F",
-  muted: "#55625E",
-  mutedOnDark: "#CDE5D8",
-  line: "#E3E9E6",
-  dash: "#8A9892",
-  partial: "#BFE6CF",
-  missed: "#E6EAE7",
-  bg: "#F1F3F0",
+  muted: "#47705A",
+  line: "#CBDDCB",
+  cell: "#DDEADB",
+  partial: "#8CC9A0",
+  haid: "#A9D3B0",
+  sakit: "#C9DDD0",
 } as const;
 
 type GayaStatus = {
-  isi?: string;
-  garis?: string;
+  isi: string;
   teks: string;
 };
 
 const GAYA_STATUS: Record<StatusHari, GayaStatus> = {
-  penuh: { isi: WARNA.primary, teks: WARNA.card },
-  sebagian: { isi: WARNA.partial, teks: WARNA.ink },
-  haid: { isi: WARNA.line, teks: WARNA.ink },
-  sakit: { isi: WARNA.missed, teks: WARNA.ink },
-  kosong: { isi: WARNA.bg, garis: WARNA.dash, teks: WARNA.muted },
+  penuh: { isi: WARNA.primaryDark, teks: WARNA.card },
+  sebagian: { isi: WARNA.partial, teks: WARNA.primaryDark },
+  haid: { isi: WARNA.haid, teks: WARNA.primaryDark },
+  sakit: { isi: WARNA.sakit, teks: WARNA.primaryDark },
+  kosong: { isi: WARNA.cell, teks: WARNA.muted },
 };
 
 type OpsiTulis = {
   rata?: CanvasTextAlign;
   dasar?: CanvasTextBaseline;
+  spasi?: string;
 };
 
 function bentukBulat(
@@ -186,7 +184,7 @@ function gambarLogo(
   ctx.translate(x, y);
   ctx.scale(u, u);
 
-  ctx.fillStyle = WARNA.primary;
+  ctx.fillStyle = WARNA.primaryDark;
   bentukBulat(ctx, 0, 0, 24, 24, 8);
   ctx.fill();
 
@@ -197,7 +195,7 @@ function gambarLogo(
   ctx.fill(new Path2D("M9 6.5h6l-1.2-1.8h-3.6L9 6.5Z"));
   ctx.fill(new Path2D("M8 7.5h8l1.2 4.5-1.7 6.5H8.5L6.8 12 8 7.5Z"));
 
-  ctx.fillStyle = WARNA.primary;
+  ctx.fillStyle = WARNA.primaryDark;
   ctx.fill(
     new Path2D(
       "M12 10.2c1.1 1.3 1.7 2.4 1.7 3.4a1.7 1.7 0 1 1-3.4 0c0-1 .6-2.1 1.7-3.4Z"
@@ -225,199 +223,159 @@ function gambarStory(
     opsi: OpsiTulis = {}
   ) => {
     ctx.font = `${bobot} ${ukuran}px ${keluargaFont}`;
+    ctx.letterSpacing = opsi.spasi ?? "0em";
     ctx.fillStyle = warna;
     ctx.textAlign = opsi.rata ?? "left";
     ctx.textBaseline = opsi.dasar ?? "alphabetic";
     ctx.fillText(teks, x, y);
+    ctx.letterSpacing = "0em";
   };
 
   const lebarTeks = (teks: string, ukuran: number, bobot: number) => {
     ctx.font = `${bobot} ${ukuran}px ${keluargaFont}`;
+    ctx.letterSpacing = "0em";
     return ctx.measureText(teks).width;
   };
 
-  const gambarPil = (
-    x: number,
-    y: number,
-    lebar: number,
-    tinggi: number,
-    gaya: GayaStatus
-  ) => {
-    bentukBulat(ctx, x, y, lebar, tinggi, tinggi / 2);
-    if (gaya.isi) {
-      ctx.fillStyle = gaya.isi;
-      ctx.fill();
-    }
-    if (gaya.garis) {
-      ctx.save();
-      ctx.setLineDash([8, 6]);
-      ctx.strokeStyle = gaya.garis;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.restore();
-    }
-  };
-
-  ctx.fillStyle = WARNA.primaryDark;
+  ctx.fillStyle = WARNA.bg;
   ctx.fillRect(0, 0, LEBAR, TINGGI);
 
-  gambarLogo(ctx, 96, 176, 64);
-  tulis("Jejak Ramadan", 180, 224, 34, 700, WARNA.card);
-  tulis(
-    data.dalamRamadan ? LABEL_RAMADAN : "Di luar Ramadan",
-    984,
-    222,
-    26,
-    500,
-    WARNA.mutedOnDark,
-    { rata: "right" }
-  );
-
-  tulis(
-    data.hariKe !== null ? `Hari ke-${data.hariKe}` : "Ringkasan hari ini",
-    96,
-    360,
-    34,
-    700,
-    WARNA.amber
-  );
-  tulis(data.hari, 96, 520, 132, 800, WARNA.card);
-  tulis(
-    `${data.angka} ${data.bulan}`,
-    96,
-    588,
-    44,
-    600,
-    WARNA.mutedOnDark
-  );
-
-  ctx.fillStyle = WARNA.amber;
-  ctx.beginPath();
-  ctx.arc(858, 392, 132, 0, BULAT);
-  ctx.fill();
-  gambarIkonStreak(ctx, data.streak, 783, 275, 150, WARNA.ink);
-  tulis(String(data.streak), 858, 460, 88, 800, WARNA.ink, {
-    rata: "center",
+  gambarLogo(ctx, 88, 220, 64);
+  tulis("Jejak Ramadan", 173, 267, 34, 700, WARNA.primaryDark, {
+    spasi: "-0.01em",
   });
-  tulis("beruntun", 858, 498, 26, 700, WARNA.ink, { rata: "center" });
+  const labelPeriode = data.dalamRamadan
+    ? data.hariKe !== null
+      ? `Hari ke-${data.hariKe} · ${LABEL_RAMADAN}`
+      : LABEL_RAMADAN
+    : "Di luar Ramadan";
+  tulis(labelPeriode, 993, 265, 30, 600, WARNA.muted, { rata: "right" });
 
-  const kiri = 132;
-  const kanan = 948;
-  const lebarDalam = kanan - kiri;
+  tulis(data.hari, 75, 565, 247, 800, WARNA.primaryDark, {
+    spasi: "-0.06em",
+  });
+  tulis(`${data.angka} ${data.bulan}`, 90, 693, 50, 600, WARNA.primaryDark);
 
-  ctx.fillStyle = WARNA.card;
-  bentukLengkung(ctx, 64, 800, 952, 660, 476, 48);
+  const teksPil = `${data.streak} beruntun`;
+  const lebarPil = 78 + lebarTeks(teksPil, 34, 700) + 32;
+  const pilX = 992 - lebarPil;
+  const pilY = 632;
+  const tinggiPil = 80;
+  ctx.fillStyle = WARNA.amber;
+  bentukBulat(ctx, pilX, pilY, lebarPil, tinggiPil, tinggiPil / 2);
   ctx.fill();
-
-  const teksStatus = labelStatusStory(data.status);
-  const lebarPil = lebarTeks(teksStatus, 30, 800) + 52;
-  const tinggiPil = 54;
-  const pilX = 540 - lebarPil / 2;
-  const pilY = 854;
-  const gayaStatus = GAYA_STATUS[data.status];
-  gambarPil(pilX, pilY, lebarPil, tinggiPil, gayaStatus);
-  tulis(
-    teksStatus,
-    540,
-    pilY + tinggiPil / 2,
-    30,
-    800,
-    gayaStatus.teks,
-    { rata: "center", dasar: "middle" }
+  const ukuranIkon = 66;
+  const satuanIkon = ukuranIkon / 24;
+  gambarIkonStreak(
+    ctx,
+    data.streak,
+    pilX + 44 - 12.5 * satuanIkon,
+    672 - 11.3 * satuanIkon,
+    ukuranIkon,
+    WARNA.amberInk
   );
+  tulis(teksPil, pilX + 78, 686, 34, 700, WARNA.amberInk);
+
   tulis(
     deskripsiStatusStory(data.status),
-    540,
-    974,
-    30,
-    600,
-    WARNA.muted,
-    { rata: "center" }
+    90,
+    795,
+    32,
+    500,
+    WARNA.muted
   );
 
-  const kolom = [
-    { teks: labelSholatStory(data), label: "Sholat" },
-    { teks: labelPuasaStory(data), label: "Puasa" },
-    { teks: String(data.tilawah), label: "Halaman tilawah" },
-  ];
-  const lebarKolom = lebarDalam / 3;
+  const gambarGaris = (y: number) => {
+    ctx.fillStyle = WARNA.line;
+    ctx.fillRect(88, y, 904, 2);
+  };
 
-  ctx.strokeStyle = WARNA.line;
-  ctx.lineWidth = 2;
-  for (const posisi of [1, 2]) {
-    const xGaris = kiri + posisi * lebarKolom;
-    ctx.beginPath();
-    ctx.moveTo(xGaris, 1048);
-    ctx.lineTo(xGaris, 1160);
-    ctx.stroke();
-  }
+  const gambarBaris = (
+    label: string,
+    nilai: string,
+    yLabel: number,
+    yNilai: number
+  ) => {
+    tulis(label, 90, yLabel, 40, 600, WARNA.primaryDark, {
+      spasi: "-0.01em",
+    });
+    tulis(nilai, 993, yNilai, 56, 800, WARNA.primaryDark, {
+      rata: "right",
+    });
+  };
 
-  kolom.forEach((item, indeks) => {
-    const x = kiri + indeks * lebarKolom + (indeks === 0 ? 0 : 28);
-    tulis(item.teks, x, 1108, 72, 800, WARNA.ink);
-    tulis(item.label, x, 1152, 28, 600, WARNA.muted);
-  });
+  gambarGaris(830);
+  gambarBaris("Sholat", labelSholatStory(data), 907, 912);
+  gambarGaris(948);
+  gambarBaris("Puasa", labelPuasaStory(data), 1026, 1031);
+  gambarGaris(1067);
+  gambarBaris("Halaman tilawah", String(data.tilawah), 1144, 1149);
 
-  ctx.strokeStyle = WARNA.line;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(kiri, 1198);
-  ctx.lineTo(kanan, 1198);
-  ctx.stroke();
-
-  tulis("7 hari terakhir", kiri, 1252, 28, 700, WARNA.ink);
+  tulis("7 hari terakhir", 90, 1271, 35, 800, WARNA.primaryDark);
   tulis(
     `${hariTercatatStory(data.deret)} hari tercatat`,
-    kanan,
-    1252,
-    24,
-    500,
+    993,
+    1271,
+    30,
+    600,
     WARNA.muted,
     { rata: "right" }
   );
 
-  const celah = 10;
-  const lebarSel = (lebarDalam - celah * 6) / 7;
-  const selY = 1272;
-  const selH = 128;
+  const kiriSel = 88;
+  const lebarTotalSel = 904;
+  const celah = 14;
+  const lebarSel = (lebarTotalSel - celah * 6) / 7;
+  const selY = 1311;
+  const selTinggi = 196;
 
   data.deret.forEach((item, indeks) => {
-    const x = kiri + indeks * (lebarSel + celah);
+    const x = kiriSel + indeks * (lebarSel + celah);
     const gaya = GAYA_STATUS[item.status];
-    bentukBulat(ctx, x, selY, lebarSel, selH, 18);
-    if (gaya.isi) {
+    const hariIni = item.tanggal === data.tanggal;
+    const tengah = x + lebarSel / 2;
+
+    if (!(hariIni && item.status === "kosong")) {
+      bentukLengkung(ctx, x, selY, lebarSel, selTinggi, lebarSel / 2, 18);
       ctx.fillStyle = gaya.isi;
       ctx.fill();
     }
-    if (gaya.garis) {
-      ctx.save();
-      ctx.setLineDash([7, 5]);
-      ctx.strokeStyle = gaya.garis;
-      ctx.lineWidth = 2.5;
+
+    if (hariIni) {
+      bentukLengkung(
+        ctx,
+        x + 2,
+        selY + 2,
+        lebarSel - 4,
+        selTinggi - 4,
+        (lebarSel - 4) / 2,
+        16
+      );
+      ctx.strokeStyle = WARNA.primaryDark;
+      ctx.lineWidth = 4;
       ctx.stroke();
-      ctx.restore();
     }
-    const tengah = x + lebarSel / 2;
-    tulis(item.hari.slice(0, 3), tengah, selY + 42, 24, 600, gaya.teks, {
+
+    const teksSel =
+      hariIni && item.status === "kosong" ? WARNA.primaryDark : gaya.teks;
+    tulis(String(item.angka), tengah, 1438, 44, 700, teksSel, {
       rata: "center",
     });
-    tulis(String(item.angka), tengah, selY + 86, 40, 800, gaya.teks, {
+    tulis(labelStatusStory(item.status), tengah, 1476, 23, 600, teksSel, {
       rata: "center",
     });
-    tulis(labelStatusStory(item.status), tengah, selY + 114, 20, 600, gaya.teks, {
-      rata: "center",
-    });
+    tulis(
+      item.hari.slice(0, 3),
+      tengah,
+      1554,
+      29,
+      hariIni ? 700 : 600,
+      hariIni ? WARNA.primaryDark : WARNA.muted,
+      { rata: "center" }
+    );
   });
 
-  tulis(
-    "Catat ibadahmu, hari demi hari.",
-    540,
-    1618,
-    30,
-    500,
-    WARNA.mutedOnDark,
-    { rata: "center" }
-  );
+  tulis("Catat ibadahmu, hari demi hari.", 90, 1644, 32, 600, WARNA.muted);
 }
 
 async function siapkanKeluargaFont(): Promise<string> {
