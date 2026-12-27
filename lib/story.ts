@@ -57,14 +57,14 @@ export function labelSholatStory({
   sholat,
   haid,
 }: Pick<DataStory, "sholat" | "haid">): string {
-  return haid ? "—" : `${sholat}/5`;
+  return haid ? "-" : `${sholat}/5`;
 }
 
 export function labelPuasaStory({
   puasa,
   haid,
 }: Pick<DataStory, "puasa" | "haid">): string {
-  if (haid) return "—";
+  if (haid) return "-";
   return puasa ? "Sudah" : "Belum";
 }
 

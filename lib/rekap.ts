@@ -238,6 +238,7 @@ export function hitungMingguan(
 
 export type RingkasanLaporan = {
   totalHari: number;
+  hariWajib: number;
   totalSholatMaksimal: number;
   hariLengkap: number;
   totalSholat: number;
@@ -280,6 +281,7 @@ export function ringkasanLaporan(
 
   return {
     totalHari: daftarTanggal.length,
+    hariWajib,
     totalSholatMaksimal: hariWajib * SHOLAT.length,
     hariLengkap,
     totalSholat,

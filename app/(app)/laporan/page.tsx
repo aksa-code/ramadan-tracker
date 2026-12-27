@@ -111,13 +111,16 @@ export default async function LaporanPage({
   const kotakRingkasan = [
     {
       label: "Hari sholat lengkap",
-      nilai: `${ringkasan.hariLengkap}/${ringkasan.totalHari}`,
+      nilai: `${ringkasan.hariLengkap}/${ringkasan.hariWajib}`,
     },
     {
       label: "Sholat tercatat",
       nilai: `${ringkasan.totalSholat}/${ringkasan.totalSholatMaksimal}`,
     },
-    { label: "Hari puasa", nilai: String(ringkasan.hariPuasa) },
+    {
+      label: "Hari puasa",
+      nilai: `${ringkasan.hariPuasa}/${ringkasan.hariWajib}`,
+    },
     {
       label: "Total halaman tilawah",
       nilai: `${ringkasan.totalHalaman} halaman`,
@@ -128,8 +131,8 @@ export default async function LaporanPage({
     },
   ];
   const persenLengkap =
-    ringkasan.totalHari > 0
-      ? Math.round((ringkasan.hariLengkap / ringkasan.totalHari) * 100)
+    ringkasan.hariWajib > 0
+      ? Math.round((ringkasan.hariLengkap / ringkasan.hariWajib) * 100)
       : 0;
 
   const dataPdf: LaporanPdfData = {
@@ -147,6 +150,7 @@ export default async function LaporanPage({
         tanggal: `${label.angka} ${label.bulan}`,
         sholat: SHOLAT.map(({ kunci }) => catatan?.prayers[kunci] === true),
         puasa: catatan?.fasting === true,
+        kondisi: catatan?.condition ?? null,
         tilawah: catatan ? catatan.tilawah_pages : null,
       };
     }),
@@ -230,7 +234,7 @@ export default async function LaporanPage({
             <div
               role="progressbar"
               aria-valuemin={0}
-              aria-valuemax={ringkasan.totalHari}
+              aria-valuemax={ringkasan.hariWajib}
               aria-valuenow={ringkasan.hariLengkap}
               aria-label="Hari sholat lengkap"
               className="mt-3 h-2 overflow-hidden rounded-full bg-line"
@@ -301,9 +305,9 @@ export default async function LaporanPage({
           tabIndex={0}
           className="mt-3 overflow-x-auto rounded-row border border-line focus-visible:outline-primary"
         >
-          <table className="w-full min-w-[680px] border-collapse text-left text-[12px]">
+          <table className="w-full min-w-[760px] border-collapse text-left text-[12px]">
             <caption className="sr-only">
-              Rekap harian 30 hari: sholat, puasa, dan tilawah
+              Rekap harian 30 hari: sholat, puasa, kondisi, dan tilawah
             </caption>
             <thead className="bg-primary-dark text-white">
               <tr>
@@ -327,6 +331,12 @@ export default async function LaporanPage({
                   className="px-3 py-3 text-center text-[11px] font-bold"
                 >
                   Puasa
+                </th>
+                <th
+                  scope="col"
+                  className="px-3 py-3 text-center text-[11px] font-bold"
+                >
+                  Kondisi
                 </th>
                 <th
                   scope="col"
@@ -377,6 +387,19 @@ export default async function LaporanPage({
                       }`}
                     >
                       {catatan?.fasting ? "✓" : "–"}
+                    </td>
+                    <td
+                      className={`px-3 py-2.5 text-center text-[12px] ${
+                        catatan?.condition
+                          ? "font-semibold text-ink"
+                          : "text-muted"
+                      }`}
+                    >
+                      {catatan?.condition === "haid"
+                        ? "Haid"
+                        : catatan?.condition === "sakit"
+                          ? "Sakit"
+                          : "–"}
                     </td>
                     <td
                       className={`px-3 py-2.5 text-center tabular-nums ${

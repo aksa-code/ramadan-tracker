@@ -266,6 +266,7 @@ const laporan = ringkasanLaporan(
 );
 assert.deepEqual(laporan, {
   totalHari: 4,
+  hariWajib: 4,
   totalSholatMaksimal: 20,
   hariLengkap: 1,
   totalSholat: 11,
@@ -292,6 +293,7 @@ assert.deepEqual(
   ),
   {
     totalHari: 4,
+    hariWajib: 3,
     totalSholatMaksimal: 15,
     hariLengkap: 2,
     totalSholat: 10,
@@ -302,6 +304,7 @@ assert.deepEqual(
 );
 assert.deepEqual(ringkasanLaporan([], tanggalLaporan), {
   totalHari: 4,
+  hariWajib: 4,
   totalSholatMaksimal: 20,
   hariLengkap: 0,
   totalSholat: 0,
@@ -339,10 +342,10 @@ assert.equal(labelStatusStory("kosong"), "Kosong");
 assert.equal(deskripsiStatusStory("haid"), "Sholat & puasa tidak wajib");
 assert.equal(deskripsiStatusStory("sakit"), "Catat ibadah yang mampu");
 assert.equal(labelSholatStory({ sholat: 5, haid: false }), "5/5");
-assert.equal(labelSholatStory({ sholat: 0, haid: true }), "—");
+assert.equal(labelSholatStory({ sholat: 0, haid: true }), "-");
 assert.equal(labelPuasaStory({ puasa: true, haid: false }), "Sudah");
 assert.equal(labelPuasaStory({ puasa: false, haid: false }), "Belum");
-assert.equal(labelPuasaStory({ puasa: true, haid: true }), "—");
+assert.equal(labelPuasaStory({ puasa: true, haid: true }), "-");
 assert.equal(
   hariTercatatStory([
     { tanggal: "2027-02-08", hari: "Senin", angka: 8, status: "kosong" },

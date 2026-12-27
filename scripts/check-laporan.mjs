@@ -22,6 +22,7 @@ function data(catatan) {
       tanggal: `${i + 1} Februari`,
       sholat: SHOLAT,
       puasa: i % 2 === 0,
+      kondisi: i === 3 ? "haid" : i === 7 ? "sakit" : null,
       tilawah: i % 2 === 0 ? 4 : null,
     })),
     catatan,

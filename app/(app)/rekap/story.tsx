@@ -80,6 +80,30 @@ function bentukBulat(
   ctx.closePath();
 }
 
+function bentukLengkung(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  lebar: number,
+  tinggi: number,
+  radiusAtas: number,
+  radiusBawah: number
+) {
+  const rAtas = Math.min(radiusAtas, lebar / 2, tinggi / 2);
+  const rBawah = Math.min(radiusBawah, lebar / 2, tinggi / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rAtas, y);
+  ctx.lineTo(x + lebar - rAtas, y);
+  ctx.arcTo(x + lebar, y, x + lebar, y + tinggi, rAtas);
+  ctx.lineTo(x + lebar, y + tinggi - rBawah);
+  ctx.arcTo(x + lebar, y + tinggi, x, y + tinggi, rBawah);
+  ctx.lineTo(x + rBawah, y + tinggi);
+  ctx.arcTo(x, y + tinggi, x, y, rBawah);
+  ctx.lineTo(x, y + rAtas);
+  ctx.arcTo(x, y, x + lebar, y, rAtas);
+  ctx.closePath();
+}
+
 function gambarJalur(
   ctx: CanvasRenderingContext2D,
   jalur: Path2D,
@@ -237,13 +261,13 @@ function gambarStory(
   ctx.fillStyle = WARNA.primaryDark;
   ctx.fillRect(0, 0, LEBAR, TINGGI);
 
-  gambarLogo(ctx, 96, 242, 64);
-  tulis("Jejak Ramadan", 180, 286, 32, 700, WARNA.card);
+  gambarLogo(ctx, 96, 176, 64);
+  tulis("Jejak Ramadan", 180, 224, 34, 700, WARNA.card);
   tulis(
     data.dalamRamadan ? LABEL_RAMADAN : "Di luar Ramadan",
     984,
-    282,
-    22,
+    222,
+    26,
     500,
     WARNA.mutedOnDark,
     { rata: "right" }
@@ -252,65 +276,63 @@ function gambarStory(
   tulis(
     data.hariKe !== null ? `Hari ke-${data.hariKe}` : "Ringkasan hari ini",
     96,
-    398,
+    360,
     34,
     700,
     WARNA.amber
   );
-  tulis(data.hari, 96, 522, 104, 800, WARNA.card);
+  tulis(data.hari, 96, 520, 132, 800, WARNA.card);
   tulis(
     `${data.angka} ${data.bulan}`,
     96,
-    592,
-    40,
+    588,
+    44,
     600,
     WARNA.mutedOnDark
   );
 
-  ctx.fillStyle = WARNA.arcTrack;
+  ctx.fillStyle = WARNA.amber;
   ctx.beginPath();
-  ctx.arc(822, 850, 178, 0, BULAT);
+  ctx.arc(858, 392, 132, 0, BULAT);
   ctx.fill();
-  gambarIkonStreak(ctx, data.streak, 662, 690, 320, WARNA.amber);
-
-  tulis("Beruntun", 96, 716, 32, 600, WARNA.mutedOnDark);
-  const angkaStreak = String(data.streak);
-  tulis(angkaStreak, 96, 1000, 280, 800, WARNA.card);
-  const xHari = 96 + lebarTeks(angkaStreak, 280, 800) + 24;
-  tulis("hari", xHari, 982, 36, 700, WARNA.mutedOnDark);
+  gambarIkonStreak(ctx, data.streak, 783, 275, 150, WARNA.ink);
+  tulis(String(data.streak), 858, 460, 88, 800, WARNA.ink, {
+    rata: "center",
+  });
+  tulis("beruntun", 858, 498, 26, 700, WARNA.ink, { rata: "center" });
 
   const kiri = 132;
   const kanan = 948;
   const lebarDalam = kanan - kiri;
-  const kartuY = 1120;
 
   ctx.fillStyle = WARNA.card;
-  bentukBulat(ctx, 80, kartuY, 920, 514, 40);
+  bentukLengkung(ctx, 64, 800, 952, 660, 476, 48);
   ctx.fill();
 
-  tulis(
-    deskripsiStatusStory(data.status),
-    kiri,
-    1192,
-    24,
-    600,
-    WARNA.muted
-  );
-
   const teksStatus = labelStatusStory(data.status);
-  const lebarPil = lebarTeks(teksStatus, 24, 800) + 44;
-  const pilX = kanan - lebarPil;
-  const pilY = 1160;
+  const lebarPil = lebarTeks(teksStatus, 30, 800) + 52;
+  const tinggiPil = 54;
+  const pilX = 540 - lebarPil / 2;
+  const pilY = 854;
   const gayaStatus = GAYA_STATUS[data.status];
-  gambarPil(pilX, pilY, lebarPil, 46, gayaStatus);
+  gambarPil(pilX, pilY, lebarPil, tinggiPil, gayaStatus);
   tulis(
     teksStatus,
-    pilX + lebarPil / 2,
-    pilY + 23,
-    24,
+    540,
+    pilY + tinggiPil / 2,
+    30,
     800,
     gayaStatus.teks,
     { rata: "center", dasar: "middle" }
+  );
+  tulis(
+    deskripsiStatusStory(data.status),
+    540,
+    974,
+    30,
+    600,
+    WARNA.muted,
+    { rata: "center" }
   );
 
   const kolom = [
@@ -325,30 +347,30 @@ function gambarStory(
   for (const posisi of [1, 2]) {
     const xGaris = kiri + posisi * lebarKolom;
     ctx.beginPath();
-    ctx.moveTo(xGaris, 1272);
-    ctx.lineTo(xGaris, 1368);
+    ctx.moveTo(xGaris, 1048);
+    ctx.lineTo(xGaris, 1160);
     ctx.stroke();
   }
 
   kolom.forEach((item, indeks) => {
     const x = kiri + indeks * lebarKolom + (indeks === 0 ? 0 : 28);
-    tulis(item.teks, x, 1320, 60, 800, WARNA.ink);
-    tulis(item.label, x, 1362, 24, 600, WARNA.muted);
+    tulis(item.teks, x, 1108, 72, 800, WARNA.ink);
+    tulis(item.label, x, 1152, 28, 600, WARNA.muted);
   });
 
   ctx.strokeStyle = WARNA.line;
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(kiri, 1400);
-  ctx.lineTo(kanan, 1400);
+  ctx.moveTo(kiri, 1198);
+  ctx.lineTo(kanan, 1198);
   ctx.stroke();
 
-  tulis("7 hari terakhir", kiri, 1450, 24, 700, WARNA.ink);
+  tulis("7 hari terakhir", kiri, 1252, 28, 700, WARNA.ink);
   tulis(
     `${hariTercatatStory(data.deret)} hari tercatat`,
     kanan,
-    1450,
-    20,
+    1252,
+    24,
     500,
     WARNA.muted,
     { rata: "right" }
@@ -356,32 +378,45 @@ function gambarStory(
 
   const celah = 10;
   const lebarSel = (lebarDalam - celah * 6) / 7;
-  const selY = 1472;
-  const selH = 112;
+  const selY = 1272;
+  const selH = 128;
 
   data.deret.forEach((item, indeks) => {
     const x = kiri + indeks * (lebarSel + celah);
     const gaya = GAYA_STATUS[item.status];
-    gambarPil(x, selY, lebarSel, selH, gaya);
+    bentukBulat(ctx, x, selY, lebarSel, selH, 18);
+    if (gaya.isi) {
+      ctx.fillStyle = gaya.isi;
+      ctx.fill();
+    }
+    if (gaya.garis) {
+      ctx.save();
+      ctx.setLineDash([7, 5]);
+      ctx.strokeStyle = gaya.garis;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.restore();
+    }
     const tengah = x + lebarSel / 2;
-    tulis(item.hari.slice(0, 3), tengah, selY + 30, 18, 600, gaya.teks, {
+    tulis(item.hari.slice(0, 3), tengah, selY + 42, 24, 600, gaya.teks, {
       rata: "center",
     });
-    tulis(String(item.angka), tengah, selY + 67, 32, 800, gaya.teks, {
+    tulis(String(item.angka), tengah, selY + 86, 40, 800, gaya.teks, {
       rata: "center",
     });
-    tulis(labelStatusStory(item.status), tengah, selY + 96, 16, 600, gaya.teks, {
+    tulis(labelStatusStory(item.status), tengah, selY + 114, 20, 600, gaya.teks, {
       rata: "center",
     });
   });
 
   tulis(
     "Catat ibadahmu, hari demi hari.",
-    96,
-    1716,
-    24,
+    540,
+    1618,
+    30,
     500,
-    WARNA.mutedOnDark
+    WARNA.mutedOnDark,
+    { rata: "center" }
   );
 }
 
