@@ -35,7 +35,7 @@ export default function NavBawah() {
                     <Link
                       href={tujuan.href}
                       aria-current={aktifSekarang ? "page" : undefined}
-                      className={`inline-flex min-h-10 items-center rounded-full px-4 text-[13px] transition-colors ${
+                      className={`tekan inline-flex min-h-10 items-center rounded-full px-4 text-[13px] ${
                         aktifSekarang
                           ? "bg-primary font-extrabold text-white"
                           : "font-semibold text-muted hover:bg-bg hover:text-ink"
@@ -65,7 +65,7 @@ export default function NavBawah() {
                   <Link
                     href={tujuan.href}
                     aria-current={aktifSekarang ? "page" : undefined}
-                    className={`relative flex min-h-14 items-center justify-center text-[13px] transition-colors ${
+                    className={`tekan relative flex min-h-14 items-center justify-center text-[13px] ${
                       aktifSekarang
                         ? "font-extrabold text-primary-dark"
                         : "font-medium text-muted hover:text-ink"

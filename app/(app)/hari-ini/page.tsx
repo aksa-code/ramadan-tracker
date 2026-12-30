@@ -6,6 +6,7 @@ import {
   adaAktivitas,
   jumlahTilawah,
   normalisasiCatatan,
+  normalisasiJenisKelamin,
   normalisasiKebiasaan,
   normalisasiPengaturan,
   type KunciKebiasaan,
@@ -59,7 +60,7 @@ export default async function HariIniPage() {
       .limit(60),
     supabase
       .from("profiles")
-      .select("is_premium")
+      .select("is_premium,gender")
       .eq("id", user.sub)
       .maybeSingle(),
     supabase
@@ -73,7 +74,14 @@ export default async function HariIniPage() {
       .eq("user_id", user.sub),
   ]);
 
-  const awal = normalisasiCatatan(logHariIni.error ? {} : (logHariIni.data ?? {}));
+  const jenisKelamin = profil.error
+    ? null
+    : normalisasiJenisKelamin((profil.data as { gender?: unknown } | null)?.gender);
+  const bolehHaid = jenisKelamin !== "laki";
+  const awal = normalisasiCatatan(
+    logHariIni.error ? {} : (logHariIni.data ?? {}),
+    bolehHaid
+  );
   const riwayatAman = riwayat.error ? [] : (riwayat.data ?? []);
   const premium = !profil.error && profil.data?.is_premium === true;
   let pengaturan: PengaturanPremium | null = null;
@@ -111,8 +119,9 @@ export default async function HariIniPage() {
   return (
     <>
       <HariIni
-        key={`${hariIni}:${JSON.stringify(awal)}`}
+        key={hariIni}
         awal={awal}
+        jenisKelamin={jenisKelamin}
         hariRamadan={hariRamadan}
         label={labelTanggal(hariIni)}
         streakSebelum={streakSebelum}

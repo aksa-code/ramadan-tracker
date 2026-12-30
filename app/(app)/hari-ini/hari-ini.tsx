@@ -11,19 +11,21 @@ import {
   jumlahSelesai,
   jumlahSholat,
   type CatatanHarian,
+  type JenisKelamin,
   type KondisiHari,
   type KunciSholat,
 } from "@/lib/ibadah";
 import { TOTAL_HALAMAN } from "@/lib/quran";
 import IkonStreak from "../ikon-streak";
 import { simpanHariIni, simpanPengaturan } from "./actions";
-import { KEBIASAAN, type KunciKebiasaan, type PengaturanPremium } from "@/lib/ibadah";
+import { KEBIASAAN, type KunciEkstra, type KunciKebiasaan, type PengaturanPremium } from "@/lib/ibadah";
 const WaktuSholat = dynamic(() => import("./waktu-sholat"), { ssr: false });
 
 type StatusSimpan = "idle" | "saving" | "saved" | "error";
 
 type Props = {
   awal: CatatanHarian;
+  jenisKelamin: JenisKelamin | null;
   hariRamadan: number | null;
   label: { hari: string; angka: number; bulan: string };
   streakSebelum: number;
@@ -40,8 +42,14 @@ const OPSI_KONDISI: { nilai: KondisiHari | null; label: string }[] = [
   ...KONDISI.map((item) => ({ nilai: item.kunci, label: item.nama })),
 ];
 
+const OPSI_KONDISI_LAKI: { nilai: KondisiHari | null; label: string }[] = [
+  { nilai: null, label: "Sehat" },
+  { nilai: "sakit", label: "Sakit" },
+];
+
 export default function HariIni({
   awal,
+  jenisKelamin,
   hariRamadan,
   label,
   streakSebelum,
@@ -63,7 +71,9 @@ export default function HariIni({
   const antrean = useRef<Promise<void>>(Promise.resolve());
   const timerCatatan = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const haid = catatan.condition === "haid";
+  const bolehHaid = jenisKelamin !== "laki";
+  const opsiKondisi = bolehHaid ? OPSI_KONDISI : OPSI_KONDISI_LAKI;
+  const haid = bolehHaid && catatan.condition === "haid";
   const sholat = jumlahSholat(catatan);
   const selesai = jumlahSelesai(catatan);
   const streak = dalamRamadan
@@ -92,7 +102,7 @@ export default function HariIni({
   const hariSisa = target ? Math.max(1, Math.floor((Date.parse(target) - Date.parse(new Date().toISOString().slice(0, 10))) / 86400000) + 1) : 1;
   const perHari = sisaKhatam === 0 ? 0 : Math.ceil(sisaKhatam / hariSisa);
 
-  function toggleKebiasaan(k: KunciKebiasaan) {
+  function toggleKebiasaan(k: KunciEkstra) {
     const berikut = { ...catatanRef.current, extras: { ...catatanRef.current.extras, [k]: !catatanRef.current.extras[k] } };
     terapkan(berikut);
     simpanSekarang(berikut);
@@ -189,6 +199,7 @@ export default function HariIni({
   }
 
   function pilihKondisi(kondisi: KondisiHari | null) {
+    if (kondisi === "haid" && !bolehHaid) return;
     const berikut: CatatanHarian =
       kondisi === "haid"
         ? {
@@ -209,6 +220,7 @@ export default function HariIni({
   }
 
   function ubahTilawah(selisih: number) {
+    if (catatanRef.current.condition === "haid") return;
     const halaman = Math.min(
       9999,
       Math.max(0, catatanRef.current.tilawah_pages + selisih)
@@ -331,13 +343,13 @@ export default function HariIni({
                 <span className="self-start rounded-full bg-amber px-2 py-0.5 text-[10px] font-bold text-ink">Premium</span>
                 <h2 className="mt-1 text-[15px] font-extrabold leading-snug text-white">Target khatam</h2>
                 <p className="mt-1 flex-1 text-[12px] leading-snug text-muted-on-dark">Atur target khatam dan kebutuhan halaman per hari.</p>
-                {lynkUrl && <a href={lynkUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-full bg-amber px-3 text-[13px] font-bold text-ink">Buka Premium</a>}
+                {lynkUrl && <a href={lynkUrl} target="_blank" rel="noopener noreferrer" className="tekan mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-full bg-amber px-3 text-[13px] font-bold text-ink">Buka Premium</a>}
               </section>
               <section className="flex min-w-0 flex-col rounded-card bg-primary-dark p-4 shadow-card">
                 <span className="self-start rounded-full bg-amber px-2 py-0.5 text-[10px] font-bold text-ink">Premium</span>
                 <h2 className="mt-1 text-[15px] font-extrabold leading-snug text-white">Kebiasaan tambahan</h2>
                 <p className="mt-1 flex-1 text-[12px] leading-snug text-muted-on-dark">Catat tahajud, dhuha, dzikir, dan sedekah.</p>
-                {lynkUrl && <a href={lynkUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-full bg-amber px-3 text-[13px] font-bold text-ink">Buka Premium</a>}
+                {lynkUrl && <a href={lynkUrl} target="_blank" rel="noopener noreferrer" className="tekan mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-full bg-amber px-3 text-[13px] font-bold text-ink">Buka Premium</a>}
               </section>
             </div>
             <Link href="/klaim" className="inline-flex min-h-11 items-center text-[13px] font-semibold text-muted underline decoration-line underline-offset-4 transition-colors hover:text-ink">
@@ -377,7 +389,7 @@ export default function HariIni({
               }
               onClick={togglePuasa}
               disabled={haid}
-              className={`flex size-11 shrink-0 items-center justify-center rounded-full border-2 transition-colors disabled:cursor-not-allowed disabled:border-control disabled:bg-bg disabled:text-control ${catatan.fasting
+              className={`tekan flex size-11 shrink-0 items-center justify-center rounded-full border-2 disabled:cursor-not-allowed disabled:border-control disabled:bg-bg disabled:text-control ${catatan.fasting
                 ? "border-primary bg-primary text-white"
                 : "border-control bg-card text-transparent hover:border-primary"
                 }`}
@@ -403,14 +415,16 @@ export default function HariIni({
         <section className="rounded-card bg-card p-5 shadow-card">
           <h2 className="text-[16px] font-extrabold">Kondisi hari ini</h2>
           <p className="mt-1 text-[12px] text-muted">
-            Pilih Haid atau Sakit kalau hari ini sedang berhalangan.
+            {bolehHaid
+              ? "Pilih Haid atau Sakit kalau hari ini sedang berhalangan."
+              : "Pilih Sakit kalau hari ini sedang berhalangan."}
           </p>
           <div
             role="group"
             aria-label="Kondisi hari ini"
-            className="mt-3 grid grid-cols-3 gap-2"
+            className={`mt-3 grid gap-2 ${bolehHaid ? "grid-cols-3" : "grid-cols-2"}`}
           >
-            {OPSI_KONDISI.map((opsi) => {
+            {opsiKondisi.map((opsi) => {
               const aktif = catatan.condition === opsi.nilai;
               return (
                 <button
@@ -418,7 +432,7 @@ export default function HariIni({
                   type="button"
                   aria-pressed={aktif}
                   onClick={() => pilihKondisi(opsi.nilai)}
-                  className={`min-h-11 rounded-full border px-3 text-[13px] font-semibold transition-colors focus-visible:outline-primary ${
+                  className={`tekan min-h-11 rounded-full border px-3 text-[13px] font-semibold focus-visible:outline-primary ${
                     aktif
                       ? "border-primary bg-partial text-[#0b3b24]"
                       : "border-control bg-card text-muted hover:border-primary"
@@ -439,6 +453,35 @@ export default function HariIni({
               Sakit: catat ibadah yang masih mampu dilakukan.
             </p>
           )}
+        </section>
+
+        <section className="rounded-card bg-card p-5 shadow-card">
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <h2 className="text-[16px] font-extrabold">Tarawih</h2>
+              <p className="mt-1 text-[12px] text-muted">
+                {catatan.extras.tarawih ? "Sudah dicatat" : "Belum dicatat"}
+              </p>
+            </div>
+            <button
+              type="button"
+              aria-pressed={Boolean(catatan.extras.tarawih)}
+              aria-label={
+                catatan.extras.tarawih
+                  ? "Batalkan tanda tarawih hari ini"
+                  : "Tandai tarawih hari ini"
+              }
+              onClick={() => toggleKebiasaan("tarawih")}
+              disabled={haid}
+              className={`tekan flex size-11 shrink-0 items-center justify-center rounded-full border-2 disabled:cursor-not-allowed disabled:opacity-50 ${
+                catatan.extras.tarawih
+                  ? "border-primary bg-primary text-white"
+                  : "border-control bg-card text-transparent enabled:hover:border-primary"
+              }`}
+            >
+              <CheckIcon className="size-5" />
+            </button>
+          </div>
         </section>
 
         <section className="rounded-card bg-card p-5 shadow-card">
@@ -472,7 +515,7 @@ export default function HariIni({
                     aria-pressed={sudah}
                     onClick={() => toggleSholat(kunci)}
                     disabled={haid}
-                    className="flex min-h-[50px] flex-1 items-center justify-between gap-3 rounded-row px-2 text-left transition-colors enabled:hover:bg-bg disabled:cursor-not-allowed disabled:opacity-60"
+                    className="tekan flex min-h-[50px] flex-1 items-center justify-between gap-3 rounded-row px-2 text-left enabled:hover:bg-bg disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     <span className="min-w-0">
                       <span className="block text-[15px] font-semibold">
@@ -488,9 +531,9 @@ export default function HariIni({
                     </span>
                     <span
                       aria-hidden="true"
-                      className={`flex size-7 shrink-0 items-center justify-center rounded-full ${sudah
-                        ? "bg-primary text-white"
-                        : "border border-control text-transparent"
+                      className={`flex size-7 shrink-0 items-center justify-center rounded-full transition-transform duration-150 ${sudah
+                        ? "scale-100 bg-primary text-white"
+                        : "scale-90 border border-control text-transparent"
                         }`}
                     >
                       <CheckIcon className="size-4" />
@@ -506,15 +549,17 @@ export default function HariIni({
           <div className="flex items-center justify-between gap-4">
             <div className="min-w-0">
               <h2 className="text-[16px] font-extrabold">Tilawah</h2>
-              <p className="mt-1 text-[12px] text-muted">Halaman hari ini</p>
+              <p className="mt-1 text-[12px] text-muted">
+                {haid ? "Tidak wajib saat haid" : "Halaman hari ini"}
+              </p>
             </div>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => ubahTilawah(-1)}
-                disabled={catatan.tilawah_pages <= 0}
+                disabled={haid || catatan.tilawah_pages <= 0}
                 aria-label="Kurangi halaman tilawah"
-                className="flex size-11 items-center justify-center rounded-full border border-primary text-[22px] font-semibold text-primary transition-colors enabled:hover:bg-partial disabled:border-control disabled:text-control"
+                className="tekan flex size-11 items-center justify-center rounded-full border border-primary text-[22px] font-semibold text-primary enabled:hover:bg-partial disabled:border-control disabled:text-control"
               >
                 −
               </button>
@@ -524,9 +569,9 @@ export default function HariIni({
               <button
                 type="button"
                 onClick={() => ubahTilawah(1)}
-                disabled={catatan.tilawah_pages >= 9999}
+                disabled={haid || catatan.tilawah_pages >= 9999}
                 aria-label="Tambah halaman tilawah"
-                className="flex size-11 items-center justify-center rounded-full border border-primary text-[22px] font-semibold text-primary transition-colors enabled:hover:bg-partial disabled:border-control disabled:text-control"
+                className="tekan flex size-11 items-center justify-center rounded-full border border-primary text-[22px] font-semibold text-primary enabled:hover:bg-partial disabled:border-control disabled:text-control"
               >
                 +
               </button>
@@ -557,7 +602,7 @@ export default function HariIni({
                       <p className="text-[12px] leading-relaxed text-muted">
                         Total halaman mengikuti mushaf Madani: {TOTAL_HALAMAN} halaman.
                       </p>
-                      <button type="button" onClick={simpanTarget} className="inline-flex min-h-12 items-center justify-center rounded-full bg-primary px-5 text-[15px] font-bold text-white">Simpan target</button>
+                      <button type="button" onClick={simpanTarget} className="tekan inline-flex min-h-12 items-center justify-center rounded-full bg-primary px-5 text-[15px] font-bold text-white">Simpan target</button>
                     </div>
                   )}
                 </div>
@@ -575,7 +620,7 @@ export default function HariIni({
                     const aktif = kebiasaan.includes(k.kunci);
                     return (
                       <button key={k.kunci} type="button" aria-pressed={aktif} onClick={() => ubahKebiasaanAktif(k.kunci)}
-                        className={`min-h-10 rounded-full border px-3 text-[13px] font-semibold transition-colors ${aktif ? "border-primary bg-partial text-[#0b3b24]" : "border-control bg-card text-muted"}`}>
+                        className={`tekan min-h-10 rounded-full border px-3 text-[13px] font-semibold ${aktif ? "border-primary bg-partial text-[#0b3b24]" : "border-control bg-card text-muted"}`}>
                         {k.nama}
                       </button>
                     );
@@ -593,7 +638,7 @@ export default function HariIni({
                             <span className="absolute inset-y-0 border-l border-dashed border-dash" />
                             <span className={`relative mt-4 size-3 rounded-full ${sudah ? "bg-amber ring-4 ring-amber-soft" : "border border-dash bg-card"}`} />
                           </span>
-                          <button type="button" aria-pressed={sudah} onClick={() => toggleKebiasaan(k)} className="flex min-h-[50px] flex-1 items-center justify-between gap-3 rounded-row px-2 py-2 text-left transition-colors hover:bg-bg">
+                          <button type="button" aria-pressed={sudah} onClick={() => toggleKebiasaan(k)} className="tekan flex min-h-[50px] flex-1 items-center justify-between gap-3 rounded-row px-2 py-2 text-left hover:bg-bg">
                             <span className="min-w-0">
                               <span className="flex flex-wrap items-baseline gap-x-2">
                                 <span className="text-[15px] font-semibold">{item.nama}</span>
@@ -620,13 +665,13 @@ export default function HariIni({
                 <span className="self-start rounded-full bg-amber px-2 py-0.5 text-[10px] font-bold text-ink">Premium</span>
                 <h2 className="mt-1 text-[15px] font-extrabold leading-snug text-white">Target khatam</h2>
                 <p className="mt-1 flex-1 text-[12px] leading-snug text-muted-on-dark">Atur target khatam dan kebutuhan halaman per hari.</p>
-                {lynkUrl && <a href={lynkUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-full bg-amber px-3 text-[13px] font-bold text-ink">Buka Premium</a>}
+                {lynkUrl && <a href={lynkUrl} target="_blank" rel="noopener noreferrer" className="tekan mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-full bg-amber px-3 text-[13px] font-bold text-ink">Buka Premium</a>}
               </section>
               <section className="flex min-w-0 flex-col rounded-card bg-primary-dark p-4 shadow-card">
                 <span className="self-start rounded-full bg-amber px-2 py-0.5 text-[10px] font-bold text-ink">Premium</span>
                 <h2 className="mt-1 text-[15px] font-extrabold leading-snug text-white">Kebiasaan tambahan</h2>
                 <p className="mt-1 flex-1 text-[12px] leading-snug text-muted-on-dark">Catat tahajud, dhuha, dzikir, dan sedekah.</p>
-                {lynkUrl && <a href={lynkUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-full bg-amber px-3 text-[13px] font-bold text-ink">Buka Premium</a>}
+                {lynkUrl && <a href={lynkUrl} target="_blank" rel="noopener noreferrer" className="tekan mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-full bg-amber px-3 text-[13px] font-bold text-ink">Buka Premium</a>}
               </section>
             </div>
             <Link href="/klaim" className="inline-flex min-h-11 items-center text-[13px] font-semibold text-muted underline decoration-line underline-offset-4 transition-colors hover:text-ink">

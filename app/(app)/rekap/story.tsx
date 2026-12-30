@@ -545,7 +545,7 @@ export default function Story({ data }: { data: DataStory }) {
         type="button"
         aria-haspopup="dialog"
         onClick={buka}
-        className="inline-flex min-h-11 w-full shrink-0 items-center justify-center rounded-full bg-primary-dark px-5 text-[13px] font-extrabold text-white transition-opacity hover:opacity-90 active:opacity-80 sm:w-auto"
+        className="tekan inline-flex min-h-11 w-full shrink-0 items-center justify-center rounded-full bg-primary-dark px-5 text-[13px] font-extrabold text-white hover:opacity-90 active:opacity-80 sm:w-auto"
       >
         Buat story
       </button>
@@ -568,7 +568,7 @@ export default function Story({ data }: { data: DataStory }) {
             <button
               type="button"
               onClick={tutup}
-              className="inline-flex min-h-11 items-center justify-center rounded-full px-3 text-[13px] font-semibold text-muted transition-colors hover:bg-bg hover:text-ink"
+              className="tekan inline-flex min-h-11 items-center justify-center rounded-full px-3 text-[13px] font-semibold text-muted hover:bg-bg hover:text-ink"
             >
               Tutup
             </button>
@@ -609,7 +609,7 @@ export default function Story({ data }: { data: DataStory }) {
                 <button
                   type="button"
                   onClick={() => void bagikan()}
-                  className="inline-flex min-h-12 items-center justify-center rounded-full bg-primary-dark px-4 text-[14px] font-extrabold text-white transition-opacity hover:opacity-90 active:opacity-80"
+                  className="tekan inline-flex min-h-12 items-center justify-center rounded-full bg-primary-dark px-4 text-[14px] font-extrabold text-white hover:opacity-90 active:opacity-80"
                 >
                   Bagikan
                 </button>
@@ -617,10 +617,10 @@ export default function Story({ data }: { data: DataStory }) {
               <button
                 type="button"
                 onClick={unduh}
-                className={`inline-flex min-h-12 items-center justify-center rounded-full px-4 text-[14px] font-extrabold ${
+                className={`tekan inline-flex min-h-12 items-center justify-center rounded-full px-4 text-[14px] font-extrabold ${
                   bisaBagikan
-                    ? "border border-line bg-card text-ink transition-colors hover:bg-bg"
-                    : "bg-primary-dark text-white transition-opacity hover:opacity-90 active:opacity-80"
+                    ? "border border-line bg-card text-ink hover:bg-bg"
+                    : "bg-primary-dark text-white hover:opacity-90 active:opacity-80"
                 }`}
               >
                 Unduh PNG
@@ -632,7 +632,7 @@ export default function Story({ data }: { data: DataStory }) {
             <button
               type="button"
               onClick={() => void muat()}
-              className="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-primary-dark px-4 text-[14px] font-extrabold text-white transition-opacity hover:opacity-90 active:opacity-80"
+              className="tekan mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-primary-dark px-4 text-[14px] font-extrabold text-white hover:opacity-90 active:opacity-80"
             >
               Coba lagi
             </button>

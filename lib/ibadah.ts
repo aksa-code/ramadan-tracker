@@ -22,6 +22,12 @@ export function normalisasiKondisi(nilai: unknown): KondisiHari | null {
   return nilai === "haid" || nilai === "sakit" ? nilai : null;
 }
 
+export type JenisKelamin = "laki" | "perempuan";
+
+export function normalisasiJenisKelamin(nilai: unknown): JenisKelamin | null {
+  return nilai === "laki" || nilai === "perempuan" ? nilai : null;
+}
+
 export const KEBIASAAN = [
   { kunci: "tahajud", nama: "Tahajud", keterangan: "Minimal 2 rakaat, kelipatan 2" },
   { kunci: "dhuha", nama: "Dhuha", keterangan: "Umumnya 2 sampai 12 rakaat" },
@@ -33,6 +39,8 @@ export const KEBIASAAN = [
 
 export type KunciKebiasaan = (typeof KEBIASAAN)[number]["kunci"];
 export const KUNCI_KEBIASAAN = new Set<string>(KEBIASAAN.map((k) => k.kunci));
+export type KunciEkstra = KunciKebiasaan | "tarawih";
+const KUNCI_EKSTRA = new Set<string>([...KUNCI_KEBIASAAN, "tarawih"]);
 
 export type CatatanHarian = {
   prayers: Record<KunciSholat, boolean>;
@@ -79,9 +87,13 @@ export function jumlahTilawah(
   );
 }
 
-export function normalisasiCatatan(nilai: unknown): CatatanHarian {
+export function normalisasiCatatan(
+  nilai: unknown,
+  bolehHaid = true
+): CatatanHarian {
   const data = sebagaiObjek(nilai);
-  const condition = normalisasiKondisi(data.condition);
+  const kondisi = normalisasiKondisi(data.condition);
+  const condition = bolehHaid || kondisi !== "haid" ? kondisi : null;
   const haid = condition === "haid";
   const doaMentah = sebagaiObjek(data.prayers);
   const prayers = {} as Record<KunciSholat, boolean>;
@@ -93,7 +105,7 @@ export function normalisasiCatatan(nilai: unknown): CatatanHarian {
   const extrasMentah = sebagaiObjek(data.extras);
   const extras: Record<string, boolean> = {};
   for (const [k, v] of Object.entries(extrasMentah)) {
-    if (v === true && KUNCI_KEBIASAAN.has(k)) extras[k] = true;
+    if (v === true && KUNCI_EKSTRA.has(k)) extras[k] = true;
   }
 
   return {

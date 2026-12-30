@@ -51,7 +51,7 @@ export default async function KlaimPage() {
         <div className="hidden pt-1 text-center lg:block">
           <Link
             href="/masukan"
-            className="inline-flex min-h-[44px] items-center justify-center text-[14px] font-semibold text-primary underline underline-offset-4"
+            className="tekan inline-flex min-h-[44px] items-center justify-center text-[14px] font-semibold text-primary underline underline-offset-4"
           >
             Kirim testimoni atau saran
           </Link>
@@ -95,7 +95,7 @@ export default async function KlaimPage() {
                 href={lynkUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex min-h-[44px] w-full items-center justify-center rounded-full bg-amber px-5 py-3 text-[15px] font-bold text-ink shadow-row transition-opacity hover:opacity-90"
+                className="tekan flex min-h-[44px] w-full items-center justify-center rounded-full bg-amber px-5 py-3 text-[15px] font-bold text-ink shadow-row hover:opacity-90"
               >
                 Beli akses di Lynk
               </a>
@@ -114,7 +114,7 @@ export default async function KlaimPage() {
         <div className="pt-1 text-center lg:hidden">
           <Link
             href="/masukan"
-            className="inline-flex min-h-[44px] items-center justify-center text-[14px] font-semibold text-primary underline underline-offset-4"
+            className="tekan inline-flex min-h-[44px] items-center justify-center text-[14px] font-semibold text-primary underline underline-offset-4"
           >
             Kirim testimoni atau saran
           </Link>

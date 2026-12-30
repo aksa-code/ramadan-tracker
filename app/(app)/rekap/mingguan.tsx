@@ -191,7 +191,7 @@ export default function Mingguan({ data }: Props) {
         {hariIniKosong && kemarinKosong && (
           <Link
             href="/hari-ini"
-            className="mt-3 inline-flex min-h-11 items-center text-[13px] font-bold underline decoration-ink/40 underline-offset-4"
+            className="tekan mt-3 inline-flex min-h-11 items-center text-[13px] font-bold underline decoration-ink/40 underline-offset-4"
           >
             Mulai di halaman Hari ini
           </Link>

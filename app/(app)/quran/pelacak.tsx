@@ -76,7 +76,7 @@ export default function PelacakQuran({
         aria-pressed={ditandai}
         onClick={ubahTanda}
         disabled={status === "menyimpan"}
-        className={`mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-full px-5 text-[15px] font-bold transition-colors disabled:opacity-70 ${
+        className={`tekan mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-full px-5 text-[15px] font-bold disabled:opacity-70 ${
           ditandai
             ? "border border-primary bg-partial text-primary-dark"
             : "bg-primary text-white hover:bg-primary-dark"

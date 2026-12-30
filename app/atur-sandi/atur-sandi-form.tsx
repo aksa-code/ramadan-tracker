@@ -80,7 +80,7 @@ export default function AturSandiForm() {
           <button
             type="submit"
             disabled={status === "loading"}
-            className="mt-5 inline-flex min-h-[52px] w-full items-center justify-center rounded-full bg-primary px-5 text-[16px] font-bold text-white transition-colors hover:bg-primary-dark disabled:opacity-60"
+            className="tekan mt-5 inline-flex min-h-[52px] w-full items-center justify-center rounded-full bg-primary px-5 text-[16px] font-bold text-white hover:bg-primary-dark disabled:opacity-60"
           >
             {status === "loading" ? "Menyimpan..." : "Simpan kata sandi"}
           </button>

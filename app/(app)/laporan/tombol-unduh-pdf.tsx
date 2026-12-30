@@ -30,7 +30,7 @@ export default function TombolUnduhPdf({ data }: { data: LaporanPdfData }) {
         onClick={unduh}
         disabled={menyiapkan}
         aria-busy={menyiapkan}
-        className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-amber px-6 text-[15px] font-extrabold text-ink transition-colors hover:bg-amber-soft focus-visible:outline-white active:bg-amber-soft disabled:cursor-not-allowed disabled:opacity-70"
+        className="tekan inline-flex min-h-12 w-full items-center justify-center rounded-full bg-amber px-6 text-[15px] font-extrabold text-ink hover:bg-amber-soft focus-visible:outline-white active:bg-amber-soft disabled:cursor-not-allowed disabled:opacity-70"
       >
         {menyiapkan ? "Menyiapkan PDF..." : "Download PDF"}
       </button>

@@ -144,7 +144,7 @@ export default function Ramadan({
         {premium ? (
           <Link
             href="/laporan"
-            className="mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-amber px-5 text-[15px] font-bold text-ink transition-colors hover:bg-amber-soft focus-visible:outline-white"
+                className="tekan mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-amber px-5 text-[15px] font-bold text-ink hover:bg-amber-soft focus-visible:outline-white"
           >
             Buat laporan PDF
           </Link>
@@ -155,14 +155,14 @@ export default function Ramadan({
                 href={lynkUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-amber px-5 text-[15px] font-bold text-ink transition-colors hover:bg-amber-soft focus-visible:outline-white"
+            className="tekan mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-amber px-5 text-[15px] font-bold text-ink hover:bg-amber-soft focus-visible:outline-white"
               >
                 Buka Premium
               </a>
             )}
             <Link
               href="/klaim"
-              className={`inline-flex min-h-11 w-full items-center justify-center rounded-row bg-amber px-4 text-[13px] font-semibold text-ink ${
+              className={`tekan inline-flex min-h-11 w-full items-center justify-center rounded-row bg-amber px-4 text-[13px] font-semibold text-ink ${
                 lynkUrl ? "mt-2" : "mt-4"
               }`}
             >

@@ -60,7 +60,7 @@ function TombolHalaman({
     <Link
       href={`/quran?hal=${nomor}`}
       aria-label={`${label}, halaman ${nomor}`}
-      className={`flex min-h-11 items-center justify-center rounded-full px-4 text-[13px] font-semibold transition-colors ${
+      className={`tekan flex min-h-11 items-center justify-center rounded-full px-4 text-[13px] font-semibold ${
         varian === "gelap"
           ? "bg-white/10 text-white hover:bg-white/20 focus-visible:outline-white"
           : "border border-primary bg-card text-primary hover:bg-partial focus-visible:outline-primary"
@@ -342,7 +342,7 @@ export default async function QuranPage({
                 </p>
                 <Link
                   href={`/quran?hal=${nomor}`}
-                  className="mt-3 inline-flex min-h-11 items-center rounded-full bg-primary px-4 text-[13px] font-bold text-white transition-colors hover:bg-primary-dark"
+                  className="tekan mt-3 inline-flex min-h-11 items-center rounded-full bg-primary px-4 text-[13px] font-bold text-white hover:bg-primary-dark"
                 >
                   Coba lagi
                 </Link>
@@ -355,7 +355,7 @@ export default async function QuranPage({
                 </p>
                 <Link
                   href="/quran?hal=1"
-                  className="mt-3 inline-flex min-h-11 items-center rounded-full bg-primary px-4 text-[13px] font-bold text-white transition-colors hover:bg-primary-dark"
+                  className="tekan mt-3 inline-flex min-h-11 items-center rounded-full bg-primary px-4 text-[13px] font-bold text-white hover:bg-primary-dark"
                 >
                   Buka halaman 1
                 </Link>
@@ -371,7 +371,7 @@ export default async function QuranPage({
             </p>
             <Link
               href="/klaim"
-              className="mt-2 inline-flex min-h-11 items-center justify-center rounded-full border border-primary bg-card px-4 text-[13px] font-semibold text-primary transition-colors hover:bg-partial focus-visible:outline-primary"
+              className="tekan mt-2 inline-flex min-h-11 items-center justify-center rounded-full border border-primary bg-card px-4 text-[13px] font-semibold text-primary hover:bg-partial focus-visible:outline-primary"
             >
               Lihat akses
             </Link>

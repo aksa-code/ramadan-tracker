@@ -1,9 +1,11 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { kirimMasukan } from "./actions";
 
 export default function MasukanForm() {
+  const router = useRouter();
   const [jenis, setJenis] = useState<"testimoni" | "saran">("testimoni");
   const [nilai, setNilai] = useState<number | null>(null);
   const [pesan, setPesan] = useState("");
@@ -16,29 +18,54 @@ export default function MasukanForm() {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (sedangKirim) return;
     setSedangKirim(true);
     setStatus(null);
-    const hasil = await kirimMasukan({
-      jenis,
-      nilai,
-      pesan,
-      bolehDipublikasikan,
-      namaTampil,
-    });
-    setSedangKirim(false);
+
+    let hasil: Awaited<ReturnType<typeof kirimMasukan>>;
+    try {
+      hasil = await kirimMasukan({
+        jenis,
+        nilai,
+        pesan,
+        bolehDipublikasikan,
+        namaTampil,
+      });
+    } catch {
+      setSedangKirim(false);
+      setStatus({ ok: false, teks: "Belum terkirim. Coba lagi beberapa saat lagi." });
+      return;
+    }
+
     if (hasil.ok) {
-      setStatus({ ok: true, teks: "Terima kasih, masukanmu sudah kami terima." });
-      setPesan("");
-      setNilai(null);
-      setBolehDipublikasikan(false);
-      setNamaTampil("");
+      setStatus({
+        ok: true,
+        teks:
+          jenis === "testimoni"
+            ? "Terima kasih, testimonimu sudah kami terima."
+            : "Terima kasih, saranmu sudah kami terima.",
+      });
+      window.setTimeout(() => router.replace("/hari-ini"), 1200);
     } else {
+      setSedangKirim(false);
       setStatus({ ok: false, teks: hasil.pesan });
     }
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4 rounded-card bg-card p-5 shadow-card">
+    <>
+      {status?.ok && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="pointer-events-none fixed inset-x-4 top-4 z-50 flex justify-center"
+        >
+          <p className="notif-muncul max-w-sm rounded-card bg-primary-dark px-4 py-3 text-center text-[14px] font-semibold text-white shadow-card">
+            {status.teks}
+          </p>
+        </div>
+      )}
+      <form onSubmit={onSubmit} className="space-y-4 rounded-card bg-card p-5 shadow-card">
       <div>
         <p className="text-[13px] font-semibold text-ink">Jenis masukan</p>
         <div className="mt-2 grid grid-cols-2 gap-2">
@@ -53,7 +80,7 @@ export default function MasukanForm() {
               type="button"
               aria-pressed={jenis === kode}
               onClick={() => setJenis(kode)}
-              className={`min-h-[44px] rounded-[16px] border px-3 text-[14px] font-semibold transition-colors ${
+              className={`tekan min-h-[44px] rounded-[16px] border px-3 text-[14px] font-semibold ${
                 jenis === kode
                   ? "border-primary bg-primary text-white"
                   : "border-line bg-bg text-ink"
@@ -79,7 +106,7 @@ export default function MasukanForm() {
                 aria-label={`Beri nilai ${angka} dari 5`}
                 aria-pressed={nilai === angka}
                 onClick={() => setNilai(nilai === angka ? null : angka)}
-                className={`flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[12px] border text-[16px] font-bold transition-colors ${
+                className={`tekan flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[12px] border text-[16px] font-bold ${
                   aktif
                     ? "border-amber bg-amber text-ink"
                     : "border-line bg-bg text-muted"
@@ -141,12 +168,8 @@ export default function MasukanForm() {
         kutipannya boleh dipakai dengan nama yang kamu tulis.
       </p>
 
-      {status && (
-        <p
-          className={`text-[13px] font-medium ${
-            status.ok ? "text-primary" : "text-red-700"
-          }`}
-        >
+      {status && !status.ok && (
+        <p role="alert" className="text-[13px] font-medium text-danger">
           {status.teks}
         </p>
       )}
@@ -154,10 +177,11 @@ export default function MasukanForm() {
       <button
         type="submit"
         disabled={sedangKirim}
-        className="flex min-h-[52px] w-full items-center justify-center rounded-full bg-primary-dark px-5 py-3 text-[15px] font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+        className="tekan flex min-h-[52px] w-full items-center justify-center rounded-full bg-primary-dark px-5 py-3 text-[15px] font-bold text-white hover:opacity-90 disabled:opacity-60"
       >
-        {sedangKirim ? "Mengirim..." : "Kirim masukan"}
+        {status?.ok ? "Terkirim" : sedangKirim ? "Mengirim..." : "Kirim masukan"}
       </button>
     </form>
+    </>
   );
 }

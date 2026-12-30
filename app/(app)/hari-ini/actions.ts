@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import {
   normalisasiCatatan,
+  normalisasiJenisKelamin,
   normalisasiKebiasaan,
   normalisasiPengaturan,
   type CatatanHarian,
@@ -30,12 +31,11 @@ export async function simpanHariIni(
     return { ok: false, pesan: "Sesi berakhir. Masuk lagi untuk menyimpan." };
   }
 
-  const catatan = normalisasiCatatan(masukan);
   const hariIni = tanggalHariIni();
   const [profilRes, hariRes, terakhirRes] = await Promise.all([
     supabase
       .from("profiles")
-      .select("is_premium")
+      .select("is_premium,gender")
       .eq("id", user.sub)
       .maybeSingle(),
     supabase
@@ -52,6 +52,12 @@ export async function simpanHariIni(
       .maybeSingle(),
   ]);
   const premium = !profilRes.error && profilRes.data?.is_premium === true;
+  const jenisKelamin = profilRes.error
+    ? null
+    : normalisasiJenisKelamin(
+        (profilRes.data as { gender?: unknown } | null)?.gender
+      );
+  const catatan = normalisasiCatatan(masukan, jenisKelamin !== "laki");
   const extras = premium ? catatan.extras : {};
   let tambah: number[] = [];
   let hapus: number[] = [];

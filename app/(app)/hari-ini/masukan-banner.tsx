@@ -47,14 +47,14 @@ export default function MasukanBanner() {
       <div className="mt-3 flex items-center gap-2">
         <Link
           href="/masukan"
-          className="flex min-h-[44px] flex-1 items-center justify-center rounded-full bg-primary-dark px-4 text-[14px] font-bold text-white transition-opacity hover:opacity-90"
+          className="tekan flex min-h-[44px] flex-1 items-center justify-center rounded-full bg-primary-dark px-4 text-[14px] font-bold text-white hover:opacity-90"
         >
           Kirim masukan
         </Link>
         <button
           type="button"
           onClick={tunda}
-          className="flex min-h-[44px] items-center justify-center rounded-full border border-line px-4 text-[14px] font-semibold text-muted"
+          className="tekan flex min-h-[44px] items-center justify-center rounded-full border border-line px-4 text-[14px] font-semibold text-muted"
         >
           Nanti
         </button>

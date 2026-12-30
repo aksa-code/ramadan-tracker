@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import KolomSandi from "@/components/kolom-sandi";
 import Logo from "@/components/logo";
+import type { JenisKelamin } from "@/lib/ibadah";
 import { createClient } from "@/lib/supabase/client";
 
 type Mode = "masuk" | "daftar" | "lupa";
@@ -68,6 +69,7 @@ export default function LoginForm({ galatTautanAwal }: { galatTautanAwal: boolea
   const [mode, setMode] = useState<Mode>("masuk");
   const [email, setEmail] = useState("");
   const [sandi, setSandi] = useState("");
+  const [jenisKelamin, setJenisKelamin] = useState<JenisKelamin | "">("");
   const [status, setStatus] = useState<Status>("idle");
   const [pesanError, setPesanError] = useState("");
   const [galatTautan, setGalatTautan] = useState(galatTautanAwal);
@@ -85,6 +87,7 @@ export default function LoginForm({ galatTautanAwal }: { galatTautanAwal: boolea
     setPesanError("");
     setGalatTautan(false);
     setSandi("");
+    setJenisKelamin("");
   }
 
   async function kirim(event: React.FormEvent<HTMLFormElement>) {
@@ -107,6 +110,11 @@ export default function LoginForm({ galatTautanAwal }: { galatTautanAwal: boolea
     }
     if (mode === "daftar" && sandi.length < SANDI_MIN) {
       setPesanError(`Kata sandi minimal ${SANDI_MIN} karakter.`);
+      setStatus("error");
+      return;
+    }
+    if (mode === "daftar" && !jenisKelamin) {
+      setPesanError("Pilih jenis kelamin dulu.");
       setStatus("error");
       return;
     }
@@ -147,7 +155,10 @@ export default function LoginForm({ galatTautanAwal }: { galatTautanAwal: boolea
       const { data, error } = await supabase.auth.signUp({
         email: emailBersih,
         password: sandi,
-        options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+        options: {
+          emailRedirectTo: `${window.location.origin}/auth/callback`,
+          data: { gender: jenisKelamin },
+        },
       });
       if (error) {
         setPesanError(pesanGagal(error, "Gagal mendaftar. Coba lagi."));
@@ -332,7 +343,7 @@ export default function LoginForm({ galatTautanAwal }: { galatTautanAwal: boolea
                           type="button"
                           onClick={tambahGmail}
                           aria-label="Tambahkan @gmail.com"
-                          className="absolute inset-y-0.5 right-0.5 flex select-none items-center rounded-[14px] bg-primary px-3 text-[14px] font-semibold text-white transition-colors hover:bg-primary-dark"
+                          className="tekan absolute inset-y-0.5 right-0.5 flex select-none items-center rounded-[14px] bg-primary px-3 text-[14px] font-semibold text-white hover:bg-primary-dark"
                         >
                           @gmail.com
                         </button>
@@ -341,6 +352,46 @@ export default function LoginForm({ galatTautanAwal }: { galatTautanAwal: boolea
                         Tanpa domain, @gmail.com ditambahkan otomatis.
                       </p>
                     </div>
+
+                    {mode === "daftar" && (
+                      <fieldset
+                        className="mt-4"
+                        aria-describedby={
+                          status === "error" && !jenisKelamin
+                            ? "form-error gender-bantuan"
+                            : "gender-bantuan"
+                        }
+                      >
+                        <legend className="text-[13px] font-semibold text-muted">
+                          Jenis kelamin
+                        </legend>
+                        <div className="mt-2 grid grid-cols-2 gap-2">
+                          {(
+                            [
+                              ["laki", "Laki-laki"],
+                              ["perempuan", "Perempuan"],
+                            ] as const
+                          ).map(([kode, label]) => (
+                            <button
+                              key={kode}
+                              type="button"
+                              aria-pressed={jenisKelamin === kode}
+                              onClick={() => setJenisKelamin(kode)}
+                              className={`tekan min-h-11 rounded-full border px-3 text-[14px] font-semibold ${
+                                jenisKelamin === kode
+                                  ? "border-primary bg-primary text-white"
+                                  : "border-control bg-card text-muted hover:border-primary"
+                              }`}
+                            >
+                              {label}
+                            </button>
+                          ))}
+                        </div>
+                        <p id="gender-bantuan" className="mt-2 text-[12px] text-muted">
+                          Pilihan haid hanya ditampilkan untuk profil perempuan.
+                        </p>
+                      </fieldset>
+                    )}
 
                     {mode !== "lupa" && (
                       <>
@@ -392,7 +443,7 @@ export default function LoginForm({ galatTautanAwal }: { galatTautanAwal: boolea
                     <button
                       type="submit"
                       disabled={status === "loading"}
-                      className="mt-5 inline-flex min-h-[52px] w-full items-center justify-center rounded-full bg-primary px-5 text-[16px] font-bold text-white transition-colors hover:bg-primary-dark disabled:opacity-60"
+                      className="tekan mt-5 inline-flex min-h-[52px] w-full items-center justify-center rounded-full bg-primary px-5 text-[16px] font-bold text-white hover:bg-primary-dark disabled:opacity-60"
                     >
                       {status === "loading"
                         ? mode === "lupa"
@@ -422,7 +473,7 @@ export default function LoginForm({ galatTautanAwal }: { galatTautanAwal: boolea
                       <button
                         type="button"
                         onClick={() => gantiMode("masuk")}
-                        className="min-h-11 font-semibold text-primary underline decoration-primary/30 underline-offset-4"
+                        className="tekan min-h-11 font-semibold text-primary underline decoration-primary/30 underline-offset-4"
                       >
                         Masuk
                       </button>
@@ -437,7 +488,7 @@ export default function LoginForm({ galatTautanAwal }: { galatTautanAwal: boolea
                         onClick={() =>
                           gantiMode(mode === "masuk" ? "daftar" : "masuk")
                         }
-                        className="min-h-11 font-semibold text-primary underline decoration-primary/30 underline-offset-4"
+                        className="tekan min-h-11 font-semibold text-primary underline decoration-primary/30 underline-offset-4"
                       >
                         {mode === "masuk" ? "Daftar" : "Masuk"}
                       </button>

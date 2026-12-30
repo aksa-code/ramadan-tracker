@@ -60,7 +60,7 @@ export default function NavigasiQuran({
           aria-expanded={terbuka}
           aria-controls="panel-navigasi-quran"
           onClick={() => setTerbuka((nilai) => !nilai)}
-          className={`inline-flex min-h-11 shrink-0 items-center justify-center rounded-full px-4 text-[13px] font-bold transition-colors ${
+          className={`tekan inline-flex min-h-11 shrink-0 items-center justify-center rounded-full px-4 text-[13px] font-bold ${
             terbuka
               ? "border border-line text-muted hover:bg-bg hover:text-ink"
               : "bg-primary text-white hover:bg-primary-dark"
@@ -80,7 +80,7 @@ export default function NavigasiQuran({
           type="button"
           aria-pressed={tab === "halaman"}
           onClick={() => setTab("halaman")}
-          className={`min-h-11 rounded-full px-3 text-[13px] transition-colors ${
+          className={`tekan min-h-11 rounded-full px-3 text-[13px] ${
             tab === "halaman"
               ? "bg-white font-extrabold text-primary-dark shadow-row"
               : "font-semibold text-muted hover:text-ink"
@@ -92,7 +92,7 @@ export default function NavigasiQuran({
           type="button"
           aria-pressed={tab === "surah"}
           onClick={() => setTab("surah")}
-          className={`min-h-11 rounded-full px-3 text-[13px] transition-colors ${
+          className={`tekan min-h-11 rounded-full px-3 text-[13px] ${
             tab === "surah"
               ? "bg-white font-extrabold text-primary-dark shadow-row"
               : "font-semibold text-muted hover:text-ink"
@@ -150,7 +150,7 @@ export default function NavigasiQuran({
             />
             <button
               type="submit"
-              className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-full bg-primary px-5 text-[14px] font-bold text-white transition-colors hover:bg-primary-dark"
+              className="tekan inline-flex min-h-12 shrink-0 items-center justify-center rounded-full bg-primary px-5 text-[14px] font-bold text-white hover:bg-primary-dark"
             >
               Buka
             </button>

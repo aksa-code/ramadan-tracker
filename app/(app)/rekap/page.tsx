@@ -83,7 +83,7 @@ function KerangkaRekap({
                 key={item.id}
                 href={`/rekap?tab=${item.id}`}
                 aria-current={aktif ? "page" : undefined}
-                className={`inline-flex h-11 items-center justify-center whitespace-nowrap rounded-full px-2 text-[13px] transition-colors focus-visible:outline-white ${
+                className={`tekan inline-flex h-11 items-center justify-center whitespace-nowrap rounded-full px-2 text-[13px] focus-visible:outline-white ${
                   aktif
                     ? "bg-white font-extrabold text-primary-dark"
                     : "font-semibold text-muted-on-dark hover:bg-primary hover:text-white"

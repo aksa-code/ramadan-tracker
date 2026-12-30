@@ -16,7 +16,7 @@ export default function SignOutButton() {
     <button
       type="button"
       onClick={keluar}
-      className="inline-flex min-h-11 w-full items-center justify-center rounded-row border border-line bg-card px-4 text-[15px] font-semibold text-ink transition-colors hover:bg-bg"
+      className="tekan inline-flex min-h-11 w-full items-center justify-center rounded-row border border-line bg-card px-4 text-[15px] font-semibold text-ink hover:bg-bg"
     >
       Keluar
     </button>

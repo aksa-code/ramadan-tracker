@@ -75,14 +75,14 @@ export default function MingguanTerkunci({ lynkUrl }: Props) {
             href={lynkUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-primary px-5 text-[15px] font-bold text-white transition-colors hover:bg-primary-dark"
+            className="tekan inline-flex min-h-12 w-full items-center justify-center rounded-full bg-primary px-5 text-[15px] font-bold text-white hover:bg-primary-dark"
           >
             Buka Premium
           </a>
         )}
         <Link
           href="/klaim"
-          className="inline-flex min-h-11 items-center justify-center rounded-row text-[13px] font-semibold text-muted underline decoration-line underline-offset-4 transition-colors hover:text-ink"
+          className="tekan inline-flex min-h-11 items-center justify-center rounded-row text-[13px] font-semibold text-muted underline decoration-line underline-offset-4 hover:text-ink"
         >
           Sudah beli? Klaim akses
         </Link>

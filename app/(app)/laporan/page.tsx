@@ -168,7 +168,7 @@ export default async function LaporanPage({
       <nav aria-label="Navigasi laporan" className="mb-3">
         <Link
           href="/rekap?tab=ramadan"
-          className="inline-flex min-h-11 items-center text-[13px] font-semibold text-muted transition-colors hover:text-ink"
+          className="tekan inline-flex min-h-11 items-center text-[13px] font-semibold text-muted hover:text-ink"
         >
           Kembali ke Rekap
         </Link>
