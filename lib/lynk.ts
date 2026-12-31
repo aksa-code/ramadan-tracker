@@ -1,98 +1,93 @@
-import { timingSafeEqual, createHash } from "crypto";
-
-// TODO: verifikasi ke dokumentasi Lynk sebelum deploy.
-// Semua nama field payload di bawah ini sementara, sesuaikan setelah dokumentasi dikonfirmasi.
-export const LYNK_PAYLOAD_FIELD_KEYS = {
-  // identifier unik event/webhook (jika ada)
-  messageId: ["message_id", "messageId", "id", "event_id", "eventId"],
-  // id referensi pesanan
-  refId: ["ref_id", "refId", "reference_id", "referenceId", "order_id", "orderId"],
-  // email pembeli
-  email: ["email", "buyer_email", "buyerEmail", "customer_email", "customerEmail"],
-  // jumlah pembayaran
-  amount: ["amount", "total", "total_amount", "totalAmount", "price"],
-  // nama produk (opsional)
-  product: ["product", "product_name", "productName", "item_name", "itemName"],
-  // header signature
-  signatureHeader: "x-lynk-signature",
-} as const;
+import { createHmac, timingSafeEqual } from "crypto";
 
 export type LynkParsedPayload = {
+  event: string | null;
   messageId: string | null;
+  messageTitle: string | null;
   refId: string;
   email: string | null;
   amount: number | null;
   product: string | null;
 };
 
-function readStringField(
-  raw: Record<string, unknown>,
-  keys: readonly string[]
-): string | null {
-  for (const key of keys) {
-    const v = raw[key];
-    if (typeof v === "string" && v.trim().length > 0) return v.trim();
-    if (typeof v === "number" && Number.isFinite(v)) return String(v);
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+function readString(value: unknown): string | null {
+  return typeof value === "string" && value.trim().length > 0
+    ? value.trim()
+    : null;
+}
+
+function readNumber(value: unknown): number | null {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim().length > 0) {
+    const n = Number(value.trim());
+    if (Number.isFinite(n)) return n;
   }
   return null;
 }
 
-function readAmountField(
-  raw: Record<string, unknown>,
-  keys: readonly string[]
-): number | null {
-  for (const key of keys) {
-    const v = raw[key];
-    if (typeof v === "number" && Number.isFinite(v)) return v;
-    if (typeof v === "string") {
-      const n = Number(v.trim());
-      if (Number.isFinite(n)) return n;
-    }
-  }
-  return null;
-}
-
-// Parser defensif: hanya mengeluarkan field yang dikenali; field lain diabaikan.
 export function parseLynkPayload(raw: unknown): {
   ok: true;
   data: LynkParsedPayload;
 } | { ok: false } {
-  if (typeof raw !== "object" || raw === null) return { ok: false };
-  const obj = raw as Record<string, unknown>;
+  const root = asRecord(raw);
+  if (!root) return { ok: false };
 
-  const refId = readStringField(obj, LYNK_PAYLOAD_FIELD_KEYS.refId);
+  const data = asRecord(root.data);
+  const messageData = asRecord(data?.message_data);
+  if (!data || !messageData) return { ok: false };
+
+  const refId = readString(messageData.refId);
   if (!refId) return { ok: false };
 
-  const messageId = readStringField(obj, LYNK_PAYLOAD_FIELD_KEYS.messageId);
-  const email = readStringField(obj, LYNK_PAYLOAD_FIELD_KEYS.email);
-  const amount = readAmountField(obj, LYNK_PAYLOAD_FIELD_KEYS.amount);
-  const product = readStringField(obj, LYNK_PAYLOAD_FIELD_KEYS.product);
+  const customer = asRecord(messageData.customer);
+  const totals = asRecord(messageData.totals);
+  const items = Array.isArray(messageData.items) ? messageData.items : [];
+  const firstItem = asRecord(items[0]);
 
   return {
     ok: true,
-    data: { messageId, refId, email, amount, product },
+    data: {
+      event: readString(root.event),
+      messageId: readString(data.message_id),
+      messageTitle: readString(data.message_title),
+      refId,
+      email: readString(customer?.email),
+      amount:
+        readNumber(totals?.customerPay) ?? readNumber(totals?.grandTotal),
+      product: readString(firstItem?.title),
+    },
   };
 }
 
-// Verifikasi murni: SHA-256(amount + refId + message_id + merchantKey)
+// X-Lynk-Signature-V2: HMAC-SHA256(merchantKey, timestamp + "\n" + rawBody)
 export function verifyLynkSignature(args: {
-  amount: string;
-  refId: string;
-  messageId: string;
+  timestamp: string;
+  rawBody: string;
   merchantKey: string;
   signatureHeader: string;
+  nowSeconds?: number;
 }): boolean {
-  const raw =
-    args.amount + args.refId + args.messageId + args.merchantKey;
-  const expected = createHash("sha256").update(raw, "utf8").digest();
-  const providedHex = args.signatureHeader.trim().toLowerCase();
+  const timestamp = args.timestamp.trim();
+  if (!/^\d+$/.test(timestamp)) return false;
 
-  let provided: Buffer;
-  try {
-    provided = Buffer.from(providedHex, "hex");
-  } catch {
-    return false;
-  }
-  if (provided.length !== expected.length) return false;
+  const now = args.nowSeconds ?? Math.floor(Date.now() / 1000);
+  if (Math.abs(now - Number(timestamp)) > 300) return false;
+
+  const expected = createHmac("sha256", args.merchantKey)
+    .update(timestamp)
+    .update("\n")
+    .update(args.rawBody)
+    .digest();
+
+  const providedHex = args.signatureHeader.trim().toLowerCase();
+  if (!/^[0-9a-f]{64}$/.test(providedHex)) return false;
+
+  const provided = Buffer.from(providedHex, "hex");
   return timingSafeEqual(expected, provided);
 }

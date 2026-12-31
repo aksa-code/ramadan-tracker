@@ -1,83 +1,103 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import { parseLynkPayload, verifyLynkSignature } from "../lib/lynk.ts";
 
-const merchantKey = "test-merchant-key";
-const amount = "50000";
-const refId = "REF-123";
-const messageId = "MSG-456";
+const merchantKey = "lynk-test-merchant-key";
+const timestamp = "1795400000";
+const rawBody =
+  '{"event": "payment.received", "data": {"message_id": "API_CALL_1795400000000000_1234567", "message_data": {"refId": "0481f96ff032bb60b704c9f140f93c91", "totals": {"grandTotal": 59000}}}}';
+const validSig =
+  "89bd033c4cb5f854981e321a91eca5cb19bc100de09df73358dc6d1b0c9f8f0a";
 
-const validSig = createHash("sha256")
-  .update(amount + refId + messageId + merchantKey, "utf8")
-  .digest("hex");
-
-// Signature benar
 assert.equal(
   verifyLynkSignature({
-    amount,
-    refId,
-    messageId,
+    timestamp,
+    rawBody,
     merchantKey,
     signatureHeader: validSig,
+    nowSeconds: 1795400000,
   }),
   true
 );
 
-// Signature salah (panjang sama)
 const wrongSig = (validSig[0] === "a" ? "b" : "a") + validSig.slice(1);
 assert.equal(
   verifyLynkSignature({
-    amount,
-    refId,
-    messageId,
+    timestamp,
+    rawBody,
     merchantKey,
     signatureHeader: wrongSig,
+    nowSeconds: 1795400000,
   }),
   false
 );
 
-// Panjang beda
 assert.equal(
   verifyLynkSignature({
-    amount,
-    refId,
-    messageId,
+    timestamp,
+    rawBody: rawBody.replace("59000", "60000"),
     merchantKey,
-    signatureHeader: validSig.slice(0, 10),
+    signatureHeader: validSig,
+    nowSeconds: 1795400000,
   }),
   false
 );
 
-// parseLynkPayload: field lengkap
+assert.equal(
+  verifyLynkSignature({
+    timestamp,
+    rawBody,
+    merchantKey,
+    signatureHeader: validSig,
+    nowSeconds: 1795400301,
+  }),
+  false
+);
+
 const full = parseLynkPayload({
-  ref_id: "REF-123",
-  message_id: "MSG-456",
-  email: "user@example.com",
-  amount: 50000,
-  product: "Akses Premium",
+  event: "payment.received",
+  data: {
+    message_id: "MSG-456",
+    message_title: "Pembayaran diterima",
+    message_data: {
+      refId: "REF-123",
+      customer: { email: "user@example.com" },
+      items: [{ title: "Akses Premium" }],
+      totals: { customerPay: 50000, grandTotal: 45000 },
+    },
+  },
 });
 assert.equal(full.ok, true);
 if (full.ok) {
+  assert.equal(full.data.event, "payment.received");
   assert.equal(full.data.refId, "REF-123");
   assert.equal(full.data.messageId, "MSG-456");
+  assert.equal(full.data.messageTitle, "Pembayaran diterima");
   assert.equal(full.data.email, "user@example.com");
   assert.equal(full.data.amount, 50000);
   assert.equal(full.data.product, "Akses Premium");
 }
 
-// parseLynkPayload: field opsional hilang
-const minimal = parseLynkPayload({ refId: "REF-999" });
+const minimal = parseLynkPayload({
+  event: "payment.received",
+  data: { message_id: "MSG-1", message_data: { refId: "REF-999" } },
+});
 assert.equal(minimal.ok, true);
 if (minimal.ok) {
   assert.equal(minimal.data.refId, "REF-999");
-  assert.equal(minimal.data.messageId, null);
+  assert.equal(minimal.data.messageId, "MSG-1");
+  assert.equal(minimal.data.messageTitle, null);
   assert.equal(minimal.data.email, null);
   assert.equal(minimal.data.amount, null);
   assert.equal(minimal.data.product, null);
 }
 
-// parseLynkPayload: field wajib (refId) hilang atau bukan objek
-assert.equal(parseLynkPayload({ email: "user@example.com" }).ok, false);
+assert.equal(parseLynkPayload({ ref_id: "REF-123" }).ok, false);
+assert.equal(
+  parseLynkPayload({
+    data: { message_data: { email: "user@example.com" } },
+  }).ok,
+  false
+);
 assert.equal(parseLynkPayload(null).ok, false);
 assert.equal(parseLynkPayload("invalid").ok, false);
 

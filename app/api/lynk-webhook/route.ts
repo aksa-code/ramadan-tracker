@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { LYNK_PAYLOAD_FIELD_KEYS, parseLynkPayload, verifyLynkSignature } from "@/lib/lynk";
+import { parseLynkPayload, verifyLynkSignature } from "@/lib/lynk";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function POST(req: Request) {
@@ -8,9 +8,28 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false }, { status: 500 });
   }
 
+  let rawBody: string;
+  try {
+    rawBody = await req.text();
+  } catch {
+    return NextResponse.json({ ok: false }, { status: 400 });
+  }
+
+  const timestamp = req.headers.get("x-lynk-timestamp") ?? "";
+  const signature = req.headers.get("x-lynk-signature-v2") ?? "";
+  const valid = verifyLynkSignature({
+    timestamp,
+    rawBody,
+    merchantKey,
+    signatureHeader: signature,
+  });
+  if (!valid) {
+    return NextResponse.json({ ok: false }, { status: 401 });
+  }
+
   let raw: unknown;
   try {
-    raw = await req.json();
+    raw = JSON.parse(rawBody);
   } catch {
     return NextResponse.json({ ok: false }, { status: 400 });
   }
@@ -20,67 +39,29 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false }, { status: 400 });
   }
 
-  const sigHeader = req.headers.get(LYNK_PAYLOAD_FIELD_KEYS.signatureHeader) ?? "";
-  const amountStr = parsed.data.amount === null ? "" : String(parsed.data.amount);
-  const messageIdStr = parsed.data.messageId ?? "";
-
-  const valid = verifyLynkSignature({
-    amount: amountStr,
-    refId: parsed.data.refId,
-    messageId: messageIdStr,
-    merchantKey,
-    signatureHeader: sigHeader,
-  });
-  if (!valid) {
-    return NextResponse.json({ ok: false }, { status: 401 });
+  if (parsed.data.messageTitle === "TEST Webhook POST") {
+    return NextResponse.json({ ok: true });
+  }
+  if (parsed.data.event !== "payment.received") {
+    return NextResponse.json({ ok: true });
   }
 
   const supabase = createAdminClient();
-
-  // Idempotent by message_id or ref_id
-  if (parsed.data.messageId) {
-    const { data: existingByMsg, error: msgErr } = await supabase
-      .from("purchases")
-      .select("id")
-      .eq("message_id", parsed.data.messageId)
-      .maybeSingle();
-    if (!msgErr && existingByMsg) {
-      return NextResponse.json({ ok: true });
-    }
-  }
-  {
-    const { data: existingByRef, error: refErr } = await supabase
-      .from("purchases")
-      .select("id")
-      .eq("ref_id", parsed.data.refId)
-      .maybeSingle();
-    if (!refErr && existingByRef) {
-      return NextResponse.json({ ok: true });
-    }
-  }
-
   const emailNorm = parsed.data.email
     ? parsed.data.email.trim().toLowerCase()
     : null;
-  // TODO: jika payload tidak memuat email, pembelian tersimpan tanpa email dan tidak bisa diklaim lewat /klaim.
 
-  const { data: inserted, error: insErr } = await supabase
-    .from("purchases")
-    .insert({
-      ref_id: parsed.data.refId,
-      message_id: parsed.data.messageId,
-      email: emailNorm,
-      amount: parsed.data.amount,
-      product: parsed.data.product,
-    })
-    .select("id")
-    .maybeSingle();
+  const { error: insErr } = await supabase.from("purchases").insert({
+    ref_id: parsed.data.refId,
+    message_id: parsed.data.messageId,
+    email: emailNorm,
+    amount: parsed.data.amount,
+    product: parsed.data.product,
+  });
+
   if (insErr) {
     if (insErr.code === "23505") return NextResponse.json({ ok: true });
     console.error("lynk-webhook insert error:", insErr.code);
-    return NextResponse.json({ ok: false }, { status: 500 });
-  }
-  if (!inserted) {
     return NextResponse.json({ ok: false }, { status: 500 });
   }
 
