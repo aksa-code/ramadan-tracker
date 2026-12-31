@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import KeteranganPremium from "@/components/keterangan-premium";
 import SignOutButton from "@/components/sign-out-button";
 import { createClient } from "@/lib/supabase/server";
 import KlaimForm from "./klaim-form";
@@ -102,6 +103,10 @@ export default async function KlaimPage() {
             )}
           </>
         )}
+
+        <section className="rounded-card bg-card p-5 shadow-card">
+          <KeteranganPremium />
+        </section>
 
         <section className="rounded-card bg-card p-5 shadow-card lg:hidden">
           <h2 className="text-[15px] font-extrabold">Cara klaim</h2>

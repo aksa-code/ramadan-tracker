@@ -1,4 +1,5 @@
 import Link from "next/link";
+import KeteranganPremium from "@/components/keterangan-premium";
 
 type Props = {
   lynkUrl: string;
@@ -86,6 +87,10 @@ export default function MingguanTerkunci({ lynkUrl }: Props) {
         >
           Sudah beli? Klaim akses
         </Link>
+      </div>
+
+      <div className="mt-3">
+        <KeteranganPremium />
       </div>
     </section>
   );

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import KeteranganPremium from "@/components/keterangan-premium";
 import { SHOLAT, normalisasiCatatan } from "@/lib/ibadah";
 import type { LaporanPdfData } from "@/lib/laporan-pdf";
 import { ringkasanLaporan, type LogRekap } from "@/lib/rekap";
@@ -192,6 +193,10 @@ export default async function LaporanPage({
           <div>
             <TombolUnduhPdf data={dataPdf} />
           </div>
+        </div>
+
+        <div className="mt-5">
+          <KeteranganPremium onDark />
         </div>
 
         <dl className="mt-6 grid gap-4 border-t border-white/15 pt-5 text-[13px]">

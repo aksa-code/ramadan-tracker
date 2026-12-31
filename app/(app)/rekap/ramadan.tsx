@@ -1,4 +1,5 @@
 import Link from "next/link";
+import KeteranganPremium from "@/components/keterangan-premium";
 import { adaAktivitas, jumlahSholat } from "@/lib/ibadah";
 import {
   type LogRekap,
@@ -170,6 +171,9 @@ export default function Ramadan({
             </Link>
           </>
         )}
+        <div className="mt-3">
+          <KeteranganPremium onDark />
+        </div>
       </section>
 
       <section className={KARTU}>
