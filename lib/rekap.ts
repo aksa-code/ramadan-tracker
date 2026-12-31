@@ -37,13 +37,19 @@ export function statusHari(log?: LogRekap | null): StatusHari {
 export function kekuranganHari(log?: LogRekap | null): string[] {
   const catatan = catatanDari(log);
   if (!catatan) {
-    return [...SHOLAT.map((item) => item.nama), "Puasa", "Tilawah"];
+    return [
+      ...SHOLAT.map((item) => item.nama),
+      "Puasa",
+      "Tilawah",
+      "Tarawih",
+    ];
   }
   const kurang: string[] = SHOLAT.filter(
     ({ kunci }) => catatan.prayers[kunci] !== true
   ).map((item) => item.nama);
   if (!catatan.fasting) kurang.push("Puasa");
   if (catatan.tilawah_pages <= 0) kurang.push("Tilawah");
+  if (catatan.prayers.tarawih !== true) kurang.push("Tarawih");
   return kurang;
 }
 

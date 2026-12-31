@@ -48,7 +48,7 @@ const KELAS_SEL: Record<StatusKalender, string> = {
 const KETERANGAN_SEL: Record<StatusKalender, string> = {
   penuh: "semua ibadah tercatat",
   sebagian: "sebagian tercatat",
-  haid: "haid, sholat dan puasa tidak wajib",
+  haid: "haid, sholat, puasa, dan tarawih tidak wajib",
   sakit: "sakit, belum ada catatan",
   kosong: "belum ada catatan",
   terlewat: "terlewat",

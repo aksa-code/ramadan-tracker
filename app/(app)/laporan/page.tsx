@@ -65,7 +65,7 @@ export default async function LaporanPage({
       .maybeSingle(),
     supabase
       .from("daily_logs")
-      .select("log_date,prayers,fasting,tilawah_pages,note,condition")
+      .select("log_date,prayers,fasting,tilawah_pages,note,condition,extras")
       .eq("user_id", user.sub)
       .gte("log_date", tanggalAwal)
       .lte("log_date", tanggalAkhir)
@@ -110,7 +110,7 @@ export default async function LaporanPage({
 
   const kotakRingkasan = [
     {
-      label: "Hari sholat lengkap",
+      label: "Hari ibadah lengkap",
       nilai: `${ringkasan.hariLengkap}/${ringkasan.hariWajib}`,
     },
     {
@@ -150,6 +150,7 @@ export default async function LaporanPage({
         tanggal: `${label.angka} ${label.bulan}`,
         sholat: SHOLAT.map(({ kunci }) => catatan?.prayers[kunci] === true),
         puasa: catatan?.fasting === true,
+        tarawih: catatan?.prayers.tarawih === true,
         kondisi: catatan?.condition ?? null,
         tilawah: catatan ? catatan.tilawah_pages : null,
       };
@@ -184,8 +185,8 @@ export default async function LaporanPage({
               Laporan Ibadah {LABEL_RAMADAN}
             </h1>
             <p className="mt-2 max-w-xl text-[14px] leading-relaxed text-muted-on-dark">
-              Rekap 30 hari sholat, puasa, dan tilawah, siap diunduh sebagai
-              PDF satu halaman A4.
+              Rekap 30 hari sholat, puasa, tarawih, dan tilawah, siap diunduh
+              sebagai PDF satu halaman A4.
             </p>
           </div>
           <div>
@@ -236,7 +237,7 @@ export default async function LaporanPage({
               aria-valuemin={0}
               aria-valuemax={ringkasan.hariWajib}
               aria-valuenow={ringkasan.hariLengkap}
-              aria-label="Hari sholat lengkap"
+              aria-label="Hari ibadah lengkap"
               className="mt-3 h-2 overflow-hidden rounded-full bg-line"
             >
               <div
@@ -271,7 +272,7 @@ export default async function LaporanPage({
               Rekap harian 30 hari
             </h2>
             <p className="mt-0.5 text-[12px] text-muted">
-              Sholat, puasa, dan tilawah tiap hari.
+              Sholat, puasa, tarawih, dan tilawah tiap hari.
             </p>
           </div>
           <ul
@@ -305,9 +306,9 @@ export default async function LaporanPage({
           tabIndex={0}
           className="mt-3 overflow-x-auto rounded-row border border-line focus-visible:outline-primary"
         >
-          <table className="w-full min-w-[760px] border-collapse text-left text-[12px]">
+          <table className="w-full min-w-[800px] border-collapse text-left text-[12px]">
             <caption className="sr-only">
-              Rekap harian 30 hari: sholat, puasa, kondisi, dan tilawah
+              Rekap harian 30 hari: sholat, puasa, tarawih, kondisi, dan tilawah
             </caption>
             <thead className="bg-primary-dark text-white">
               <tr>
@@ -331,6 +332,12 @@ export default async function LaporanPage({
                   className="px-3 py-3 text-center text-[11px] font-bold"
                 >
                   Puasa
+                </th>
+                <th
+                  scope="col"
+                  className="px-3 py-3 text-center text-[11px] font-bold"
+                >
+                  Tarawih
                 </th>
                 <th
                   scope="col"
@@ -387,6 +394,15 @@ export default async function LaporanPage({
                       }`}
                     >
                       {catatan?.fasting ? "✓" : "–"}
+                    </td>
+                    <td
+                      className={`px-3 py-2.5 text-center text-[13px] ${
+                        catatan?.prayers.tarawih
+                          ? "font-bold text-primary"
+                          : "text-muted"
+                      }`}
+                    >
+                      {catatan?.prayers.tarawih ? "✓" : "–"}
                     </td>
                     <td
                       className={`px-3 py-2.5 text-center text-[12px] ${

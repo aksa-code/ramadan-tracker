@@ -45,13 +45,13 @@ export default async function HariIniPage() {
   const [logHariIni, riwayat, profil, setRes, tilawahRes] = await Promise.all([
     supabase
       .from("daily_logs")
-      .select("prayers,fasting,tilawah_pages,note,condition")
+      .select("prayers,fasting,tilawah_pages,note,condition,extras")
       .eq("user_id", user.sub)
       .eq("log_date", hariIni)
       .maybeSingle(),
     supabase
       .from("daily_logs")
-      .select("log_date,prayers,fasting,tilawah_pages,note,condition")
+      .select("log_date,prayers,fasting,tilawah_pages,note,condition,extras")
       .eq("user_id", user.sub)
       .lt("log_date", hariIni)
       .gte("log_date", RAMADAN_MULAI)

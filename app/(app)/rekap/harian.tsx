@@ -35,7 +35,7 @@ const KELAS_STATUS: Record<StatusHari, string> = {
 const KETERANGAN_STATUS: Record<StatusHari, string> = {
   penuh: "semua ibadah tercatat",
   sebagian: "sebagian tercatat",
-  haid: "haid, sholat dan puasa tidak wajib",
+  haid: "haid, sholat, puasa, dan tarawih tidak wajib",
   sakit: "sakit, belum ada catatan",
   kosong: "belum ada catatan",
 };
@@ -90,6 +90,7 @@ export default function Harian({ logs, hariIni, dalamRamadan }: Props) {
     status: ringkasan.status,
     sholat: ringkasan.sholat,
     puasa: ringkasan.puasa,
+    tarawih: logHariIni?.catatan.prayers.tarawih === true,
     haid: kondisiHariIni === "haid",
     tilawah: ringkasan.halaman,
     streak,
@@ -112,7 +113,7 @@ export default function Harian({ logs, hariIni, dalamRamadan }: Props) {
         </div>
         {kondisiHariIni === "haid" && (
           <p className="mt-3 rounded-row bg-bg px-3 py-2 text-[12px] leading-relaxed text-muted">
-            Hari ini haid. Sholat dan puasa tidak wajib, streak tetap berjalan.
+            Hari ini haid. Sholat, puasa, dan tarawih tidak wajib, streak tetap berjalan.
           </p>
         )}
         {kondisiHariIni === "sakit" && (
@@ -139,6 +140,16 @@ export default function Harian({ logs, hariIni, dalamRamadan }: Props) {
             </dd>
           </div>
           <div>
+            <dt className="text-[12px] text-muted">Tarawih</dt>
+            <dd className="mt-1 text-[22px] font-extrabold leading-none">
+              {kondisiHariIni === "haid"
+                ? "Tidak wajib"
+                : logHariIni?.catatan.prayers.tarawih
+                  ? "Sudah"
+                  : "Belum"}
+            </dd>
+          </div>
+          <div>
             <dt className="text-[12px] text-muted">Tilawah</dt>
             <dd className="mt-1 text-[22px] font-extrabold leading-none tabular-nums">
               {ringkasan.halaman}
@@ -148,7 +159,7 @@ export default function Harian({ logs, hariIni, dalamRamadan }: Props) {
               </span>
             </dd>
           </div>
-          <div>
+          <div className="col-span-2">
             <dt className="text-[12px] text-muted">Beruntun</dt>
             <dd className="mt-1 flex items-center gap-2 text-[22px] font-extrabold leading-none tabular-nums">
               <span

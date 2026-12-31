@@ -20,7 +20,7 @@ export const metadata: Metadata = {
     default: "Jejak Ramadan",
     template: "%s · Jejak Ramadan",
   },
-  description: "Catat sholat, puasa, tilawah, dan catatan harian Ramadan.",
+  description: "Catat sholat, puasa, tarawih, tilawah, dan catatan harian Ramadan.",
 };
 
 export const viewport: Viewport = {

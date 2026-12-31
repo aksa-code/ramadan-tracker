@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
-import { jumlahTilawah, normalisasiCatatan } from "../lib/ibadah.ts";
+import {
+  TOTAL_IBADAH,
+  jumlahTilawah,
+  normalisasiCatatan,
+} from "../lib/ibadah.ts";
 import {
   bandingkanHari,
   hitungMingguan,
@@ -14,6 +18,7 @@ import {
   labelPuasaStory,
   labelSholatStory,
   labelStatusStory,
+  labelTarawihStory,
 } from "../lib/story.ts";
 
 const SHOLAT = ["subuh", "dzuhur", "ashar", "maghrib", "isya"];
@@ -26,6 +31,7 @@ function catatan(ubah = {}) {
       ashar: false,
       maghrib: false,
       isya: false,
+      tarawih: false,
       ...(ubah.prayers ?? {}),
     },
     fasting: ubah.fasting ?? false,
@@ -55,6 +61,7 @@ function deretTujuh(hariIni, offsetAwal) {
 }
 
 const HARI_INI = "2026-12-31";
+assert.equal(TOTAL_IBADAH, 8);
 assert.equal(
   jumlahTilawah([
     { tilawah_pages: 2 },
@@ -81,19 +88,36 @@ assert.equal(
       tilawah_pages: 1,
     })
   ),
+  "sebagian"
+);
+assert.equal(
+  statusHari(
+    log(HARI_INI, {
+      prayers: { ...sholatSemua(true), tarawih: true },
+      fasting: true,
+      tilawah_pages: 1,
+    })
+  ),
   "penuh"
 );
 assert.equal(statusHari(log(HARI_INI, { condition: "haid" })), "haid");
 const catatanHaid = normalisasiCatatan({
   condition: "haid",
-  prayers: sholatSemua(true),
+  prayers: { ...sholatSemua(true), tarawih: true },
   fasting: true,
   tilawah_pages: 2,
 });
 assert.equal(catatanHaid.prayers.subuh, false);
 assert.equal(catatanHaid.prayers.isya, false);
+assert.equal(catatanHaid.prayers.tarawih, false);
 assert.equal(catatanHaid.fasting, false);
 assert.equal(catatanHaid.tilawah_pages, 2);
+const catatanLama = normalisasiCatatan({
+  prayers: sholatSemua(true),
+  extras: { tarawih: true, dzikir_pagi: true, asing: true },
+});
+assert.equal(catatanLama.prayers.tarawih, true);
+assert.deepEqual(catatanLama.extras, { dzikir_pagi: true });
 assert.equal(statusHari(log(HARI_INI, { condition: "sakit" })), "sakit");
 assert.equal(
   statusHari(log(HARI_INI, { condition: "sakit", prayers: { subuh: true } })),
@@ -103,7 +127,7 @@ assert.deepEqual(
   kekuranganHari(
     log(HARI_INI, { prayers: { subuh: true }, tilawah_pages: 1 })
   ),
-  ["Dzuhur", "Ashar", "Maghrib", "Isya", "Puasa"]
+  ["Dzuhur", "Ashar", "Maghrib", "Isya", "Puasa", "Tarawih"]
 );
 assert.deepEqual(kekuranganHari(undefined), [
   "Subuh",
@@ -113,6 +137,7 @@ assert.deepEqual(kekuranganHari(undefined), [
   "Isya",
   "Puasa",
   "Tilawah",
+  "Tarawih",
 ]);
 
 assert.deepEqual(ringkasanHarian(undefined), {
@@ -249,7 +274,7 @@ const tanggalLaporan = [
 const laporan = ringkasanLaporan(
   [
     log(tanggalLaporan[0], {
-      prayers: sholatSemua(true),
+      prayers: { ...sholatSemua(true), tarawih: true },
       fasting: true,
       tilawah_pages: 4,
     }),
@@ -279,12 +304,12 @@ assert.deepEqual(
     [
       log(tanggalLaporan[0], { condition: "haid" }),
       log(tanggalLaporan[1], {
-        prayers: sholatSemua(true),
+        prayers: { ...sholatSemua(true), tarawih: true },
         fasting: true,
         tilawah_pages: 1,
       }),
       log(tanggalLaporan[3], {
-        prayers: sholatSemua(true),
+        prayers: { ...sholatSemua(true), tarawih: true },
         fasting: true,
         tilawah_pages: 1,
       }),
@@ -301,6 +326,19 @@ assert.deepEqual(
     totalHalaman: 2,
     beruntunTerpanjang: 2,
   }
+);
+assert.equal(
+  ringkasanLaporan(
+    [
+      log(tanggalLaporan[0], {
+        prayers: sholatSemua(true),
+        fasting: true,
+        tilawah_pages: 1,
+      }),
+    ],
+    [tanggalLaporan[0]]
+  ).hariLengkap,
+  0
 );
 assert.deepEqual(ringkasanLaporan([], tanggalLaporan), {
   totalHari: 4,
@@ -339,7 +377,10 @@ assert.equal(
 // menampilkan angka wajib saat haid.
 assert.equal(labelStatusStory("penuh"), "Penuh");
 assert.equal(labelStatusStory("kosong"), "Kosong");
-assert.equal(deskripsiStatusStory("haid"), "Sholat & puasa tidak wajib");
+assert.equal(
+  deskripsiStatusStory("haid"),
+  "Sholat, puasa & tarawih tidak wajib"
+);
 assert.equal(deskripsiStatusStory("sakit"), "Catat ibadah yang mampu");
 assert.equal(deskripsiStatusStory("kosong"), "Belum ada catatan hari ini");
 assert.equal(labelSholatStory({ sholat: 5, haid: false }), "5/5");
@@ -347,6 +388,9 @@ assert.equal(labelSholatStory({ sholat: 0, haid: true }), "-");
 assert.equal(labelPuasaStory({ puasa: true, haid: false }), "Sudah");
 assert.equal(labelPuasaStory({ puasa: false, haid: false }), "Belum");
 assert.equal(labelPuasaStory({ puasa: true, haid: true }), "-");
+assert.equal(labelTarawihStory({ tarawih: true, haid: false }), "Sudah");
+assert.equal(labelTarawihStory({ tarawih: false, haid: false }), "Belum");
+assert.equal(labelTarawihStory({ tarawih: true, haid: true }), "-");
 assert.equal(
   hariTercatatStory([
     { tanggal: "2027-02-08", hari: "Senin", angka: 8, status: "kosong" },

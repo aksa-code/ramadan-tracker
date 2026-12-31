@@ -9,7 +9,8 @@ export const SHOLAT = [
 ] as const;
 
 export type KunciSholat = (typeof SHOLAT)[number]["kunci"];
-export const TOTAL_IBADAH = SHOLAT.length + 2;
+export type KunciPrayer = KunciSholat | "tarawih";
+export const TOTAL_IBADAH = SHOLAT.length + 3;
 
 export const KONDISI = [
   { kunci: "haid", nama: "Haid" },
@@ -39,11 +40,9 @@ export const KEBIASAAN = [
 
 export type KunciKebiasaan = (typeof KEBIASAAN)[number]["kunci"];
 export const KUNCI_KEBIASAAN = new Set<string>(KEBIASAAN.map((k) => k.kunci));
-export type KunciEkstra = KunciKebiasaan | "tarawih";
-const KUNCI_EKSTRA = new Set<string>([...KUNCI_KEBIASAAN, "tarawih"]);
 
 export type CatatanHarian = {
-  prayers: Record<KunciSholat, boolean>;
+  prayers: Record<KunciPrayer, boolean>;
   fasting: boolean;
   tilawah_pages: number;
   note: string;
@@ -58,6 +57,7 @@ export const CATATAN_KOSONG: CatatanHarian = {
     ashar: false,
     maghrib: false,
     isya: false,
+    tarawih: false,
   },
   fasting: false,
   tilawah_pages: 0,
@@ -96,16 +96,18 @@ export function normalisasiCatatan(
   const condition = bolehHaid || kondisi !== "haid" ? kondisi : null;
   const haid = condition === "haid";
   const doaMentah = sebagaiObjek(data.prayers);
-  const prayers = {} as Record<KunciSholat, boolean>;
+  const extrasMentah = sebagaiObjek(data.extras);
+  const prayers = {} as Record<KunciPrayer, boolean>;
 
   for (const { kunci } of SHOLAT) {
     prayers[kunci] = !haid && doaMentah[kunci] === true;
   }
+  prayers.tarawih =
+    !haid && (doaMentah.tarawih === true || extrasMentah.tarawih === true);
 
-  const extrasMentah = sebagaiObjek(data.extras);
   const extras: Record<string, boolean> = {};
   for (const [k, v] of Object.entries(extrasMentah)) {
-    if (v === true && KUNCI_EKSTRA.has(k)) extras[k] = true;
+    if (v === true && KUNCI_KEBIASAAN.has(k)) extras[k] = true;
   }
 
   return {
@@ -162,7 +164,8 @@ export function jumlahSelesai(catatan: CatatanHarian): number {
   return (
     jumlahSholat(catatan) +
     (catatan.fasting ? 1 : 0) +
-    (catatan.tilawah_pages > 0 ? 1 : 0)
+    (catatan.tilawah_pages > 0 ? 1 : 0) +
+    (catatan.prayers.tarawih ? 1 : 0)
   );
 }
 

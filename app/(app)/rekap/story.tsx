@@ -18,6 +18,7 @@ import {
   labelPuasaStory,
   labelSholatStory,
   labelStatusStory,
+  labelTarawihStory,
   type DataStory,
 } from "@/lib/story";
 import type { StatusHari } from "@/lib/rekap";
@@ -310,12 +311,14 @@ function gambarStory(
   gambarBaris("Puasa", labelPuasaStory(data), 1026, 1031);
   gambarGaris(1067);
   gambarBaris("Halaman tilawah", String(data.tilawah), 1144, 1149);
+  gambarGaris(1185);
+  gambarBaris("Tarawih", labelTarawihStory(data), 1263, 1268);
 
-  tulis("7 hari terakhir", 90, 1271, 35, 800, WARNA.primaryDark);
+  tulis("7 hari terakhir", 90, 1350, 35, 800, WARNA.primaryDark);
   tulis(
     `${hariTercatatStory(data.deret)} hari tercatat`,
     993,
-    1271,
+    1350,
     30,
     600,
     WARNA.muted,
@@ -326,7 +329,7 @@ function gambarStory(
   const lebarTotalSel = 904;
   const celah = 14;
   const lebarSel = (lebarTotalSel - celah * 6) / 7;
-  const selY = 1311;
+  const selY = 1390;
   const selTinggi = 196;
 
   data.deret.forEach((item, indeks) => {
@@ -358,16 +361,16 @@ function gambarStory(
 
     const teksSel =
       hariIni && item.status === "kosong" ? WARNA.primaryDark : gaya.teks;
-    tulis(String(item.angka), tengah, 1438, 44, 700, teksSel, {
+    tulis(String(item.angka), tengah, 1517, 44, 700, teksSel, {
       rata: "center",
     });
-    tulis(labelStatusStory(item.status), tengah, 1476, 23, 600, teksSel, {
+    tulis(labelStatusStory(item.status), tengah, 1555, 23, 600, teksSel, {
       rata: "center",
     });
     tulis(
       item.hari.slice(0, 3),
       tengah,
-      1554,
+      1633,
       29,
       hariIni ? 700 : 600,
       hariIni ? WARNA.primaryDark : WARNA.muted,
@@ -375,7 +378,7 @@ function gambarStory(
     );
   });
 
-  tulis("Catat ibadahmu, hari demi hari.", 90, 1644, 32, 600, WARNA.muted);
+  tulis("Catat ibadahmu, hari demi hari.", 90, 1723, 32, 600, WARNA.muted);
 }
 
 async function siapkanKeluargaFont(): Promise<string> {

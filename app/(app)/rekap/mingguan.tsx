@@ -24,7 +24,7 @@ export default function Mingguan({ data }: Props) {
 
   if (hariIni.status === "haid") {
     judulMotivasi = "Hari ini haid";
-    isiMotivasi = "Sholat dan puasa tidak wajib. Streak tetap berjalan.";
+    isiMotivasi = "Sholat, puasa, dan tarawih tidak wajib. Streak tetap berjalan.";
   } else if (hariIni.status === "sakit") {
     judulMotivasi = "Hari ini sakit";
     isiMotivasi = "Catat ibadah yang masih mampu dilakukan.";

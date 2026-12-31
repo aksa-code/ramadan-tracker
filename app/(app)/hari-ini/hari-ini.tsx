@@ -18,7 +18,7 @@ import {
 import { TOTAL_HALAMAN } from "@/lib/quran";
 import IkonStreak from "../ikon-streak";
 import { simpanHariIni, simpanPengaturan } from "./actions";
-import { KEBIASAAN, type KunciEkstra, type KunciKebiasaan, type PengaturanPremium } from "@/lib/ibadah";
+import { KEBIASAAN, type KunciKebiasaan, type PengaturanPremium } from "@/lib/ibadah";
 const WaktuSholat = dynamic(() => import("./waktu-sholat"), { ssr: false });
 
 type StatusSimpan = "idle" | "saving" | "saved" | "error";
@@ -102,8 +102,21 @@ export default function HariIni({
   const hariSisa = target ? Math.max(1, Math.floor((Date.parse(target) - Date.parse(new Date().toISOString().slice(0, 10))) / 86400000) + 1) : 1;
   const perHari = sisaKhatam === 0 ? 0 : Math.ceil(sisaKhatam / hariSisa);
 
-  function toggleKebiasaan(k: KunciEkstra) {
+  function toggleKebiasaan(k: KunciKebiasaan) {
     const berikut = { ...catatanRef.current, extras: { ...catatanRef.current.extras, [k]: !catatanRef.current.extras[k] } };
+    terapkan(berikut);
+    simpanSekarang(berikut);
+  }
+
+  function toggleTarawih() {
+    if (catatanRef.current.condition === "haid") return;
+    const berikut: CatatanHarian = {
+      ...catatanRef.current,
+      prayers: {
+        ...catatanRef.current.prayers,
+        tarawih: !catatanRef.current.prayers.tarawih,
+      },
+    };
     terapkan(berikut);
     simpanSekarang(berikut);
   }
@@ -211,6 +224,7 @@ export default function HariIni({
               ashar: false,
               maghrib: false,
               isya: false,
+              tarawih: false,
             },
             fasting: false,
           }
@@ -445,7 +459,7 @@ export default function HariIni({
           </div>
           {catatan.condition === "haid" && (
             <p className="mt-3 text-[12px] leading-relaxed text-muted">
-              Haid: sholat dan puasa tidak wajib, streak tetap berjalan.
+              Haid: sholat, puasa, dan tarawih tidak wajib, streak tetap berjalan.
             </p>
           )}
           {catatan.condition === "sakit" && (
@@ -460,21 +474,25 @@ export default function HariIni({
             <div className="min-w-0">
               <h2 className="text-[16px] font-extrabold">Tarawih</h2>
               <p className="mt-1 text-[12px] text-muted">
-                {catatan.extras.tarawih ? "Sudah dicatat" : "Belum dicatat"}
+                {haid
+                  ? "Tidak wajib saat haid"
+                  : catatan.prayers.tarawih
+                    ? "Sudah dicatat"
+                    : "Belum dicatat"}
               </p>
             </div>
             <button
               type="button"
-              aria-pressed={Boolean(catatan.extras.tarawih)}
+              aria-pressed={catatan.prayers.tarawih}
               aria-label={
-                catatan.extras.tarawih
+                catatan.prayers.tarawih
                   ? "Batalkan tanda tarawih hari ini"
                   : "Tandai tarawih hari ini"
               }
-              onClick={() => toggleKebiasaan("tarawih")}
+              onClick={toggleTarawih}
               disabled={haid}
-              className={`tekan flex size-11 shrink-0 items-center justify-center rounded-full border-2 disabled:cursor-not-allowed disabled:opacity-50 ${
-                catatan.extras.tarawih
+              className={`tekan flex size-11 shrink-0 items-center justify-center rounded-full border-2 disabled:cursor-not-allowed disabled:border-control disabled:bg-bg disabled:text-control ${
+                catatan.prayers.tarawih
                   ? "border-primary bg-primary text-white"
                   : "border-control bg-card text-transparent enabled:hover:border-primary"
               }`}
@@ -483,6 +501,26 @@ export default function HariIni({
             </button>
           </div>
         </section>
+
+        <Link
+          href="/zikir"
+          className="tekan flex items-center justify-between gap-4 rounded-card bg-card p-5 shadow-card hover:bg-bg"
+        >
+          <span className="min-w-0">
+            <span className="block text-[16px] font-extrabold">
+              Zikir pagi &amp; petang
+            </span>
+            <span className="mt-1 block text-[12px] text-muted">
+              Baca bacaan lengkap dan tandai zikir hari ini.
+            </span>
+          </span>
+          <span
+            aria-hidden="true"
+            className="shrink-0 rounded-full bg-primary px-4 py-2 text-[13px] font-bold text-white"
+          >
+            Buka
+          </span>
+        </Link>
 
         <section className="rounded-card bg-card p-5 shadow-card">
           <div className="flex items-baseline justify-between gap-3">

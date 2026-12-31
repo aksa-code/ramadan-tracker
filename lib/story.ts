@@ -17,6 +17,7 @@ export type DataStory = {
   status: StatusHari;
   sholat: number;
   puasa: boolean;
+  tarawih: boolean;
   haid: boolean;
   tilawah: number;
   streak: number;
@@ -45,7 +46,7 @@ export function deskripsiStatusStory(status: StatusHari): string {
     case "sebagian":
       return "Sebagian ibadah tercatat";
     case "haid":
-      return "Sholat & puasa tidak wajib";
+      return "Sholat, puasa & tarawih tidak wajib";
     case "sakit":
       return "Catat ibadah yang mampu";
     case "kosong":
@@ -66,6 +67,14 @@ export function labelPuasaStory({
 }: Pick<DataStory, "puasa" | "haid">): string {
   if (haid) return "-";
   return puasa ? "Sudah" : "Belum";
+}
+
+export function labelTarawihStory({
+  tarawih,
+  haid,
+}: Pick<DataStory, "tarawih" | "haid">): string {
+  if (haid) return "-";
+  return tarawih ? "Sudah" : "Belum";
 }
 
 export function hariTercatatStory(deret: readonly SelStory[]): number {

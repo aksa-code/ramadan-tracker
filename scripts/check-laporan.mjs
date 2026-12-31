@@ -11,7 +11,7 @@ function data(catatan) {
     periode: "2027-02-08 sampai 2027-03-09",
     dibuat: "2026-12-17",
     ringkasan: [
-      { label: "Hari sholat lengkap", nilai: "0/30" },
+      { label: "Hari ibadah lengkap", nilai: "0/30" },
       { label: "Sholat tercatat", nilai: "90/150" },
       { label: "Hari puasa", nilai: "15" },
       { label: "Total halaman tilawah", nilai: "60 halaman" },
@@ -22,6 +22,7 @@ function data(catatan) {
       tanggal: `${i + 1} Februari`,
       sholat: SHOLAT,
       puasa: i % 2 === 0,
+      tarawih: i % 3 === 0,
       kondisi: i === 3 ? "haid" : i === 7 ? "sakit" : null,
       tilawah: i % 2 === 0 ? 4 : null,
     })),

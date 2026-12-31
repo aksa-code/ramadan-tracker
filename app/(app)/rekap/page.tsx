@@ -55,6 +55,7 @@ function keLogRekap(baris: BarisLog): LogRekap {
 
 const KARTU = "rounded-card bg-card p-5 shadow-card";
 const KOLOM_LOG = "log_date,prayers,fasting,tilawah_pages,note,condition";
+const KOLOM_LOG_LENGKAP = `${KOLOM_LOG},extras`;
 
 function KerangkaRekap({
   tab,
@@ -175,7 +176,7 @@ export default async function RekapPage({
     tab === "mingguan"
       ? null
       : queryLogs(
-          tab === "ramadan" ? `${KOLOM_LOG},extras` : KOLOM_LOG,
+          KOLOM_LOG_LENGKAP,
           tab === "harian" ? mulaiHarian : tanggalAwal,
           tab === "harian" && !dalamRamadan ? hariIni : tanggalAkhir
         ),
@@ -217,7 +218,7 @@ export default async function RekapPage({
   const logsRes =
     logsAwal ??
     (await queryLogs(
-      KOLOM_LOG,
+      KOLOM_LOG_LENGKAP,
       tab === "mingguan"
         ? geserTanggal(hariIni, -13)
         : dalamRamadan

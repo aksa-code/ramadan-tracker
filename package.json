@@ -10,6 +10,7 @@
     "check:tanggal": "node scripts/check-tanggal.mjs",
     "check:rekap": "node scripts/check-rekap.mjs",
     "check:laporan": "node scripts/check-laporan.mjs",
+    "check:zikir": "node scripts/check-zikir.mjs",
     "check:lynk": "node scripts/check-lynk.mjs",
     "check:waktu-sholat": "node scripts/check-waktu-sholat.mjs",
     "check:quran": "node scripts/check-quran.mjs",

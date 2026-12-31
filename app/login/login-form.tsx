@@ -195,8 +195,8 @@ export default function LoginForm({ galatTautanAwal }: { galatTautanAwal: boolea
               Catat ibadahmu, hari demi hari.
             </h1>
             <p className="mt-2.5 hidden text-[14px] leading-relaxed text-muted-on-dark lg:block">
-              Satu tempat tenang untuk menjaga sholat 5 waktu, puasa, tilawah, dan
-              catatan harian sepanjang Ramadan.
+              Satu tempat tenang untuk menjaga sholat 5 waktu, tarawih, puasa,
+              tilawah, dan catatan harian sepanjang Ramadan.
             </p>
 
             <div
@@ -501,7 +501,7 @@ export default function LoginForm({ galatTautanAwal }: { galatTautanAwal: boolea
             <section className="rounded-card bg-card p-5 shadow-card">
               <h2 className="text-[15px] font-extrabold">Gratis untuk mulai</h2>
               <p className="mt-1 text-[13px] text-muted">
-                Catat sholat, puasa, dan tilawah tanpa biaya.
+                Catat sholat, tarawih, puasa, dan tilawah tanpa biaya.
               </p>
             </section>
           </div>

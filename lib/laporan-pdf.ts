@@ -7,6 +7,7 @@ export type BarisLaporanPdf = {
   tanggal: string;
   sholat: boolean[];
   puasa: boolean;
+  tarawih: boolean;
   kondisi: KondisiHarian;
   tilawah: number | null;
 };
@@ -40,7 +41,7 @@ const WARNA = {
 };
 
 const KOLOM_SHOLAT = ["Subuh", "Dzuhur", "Ashar", "Maghrib", "Isya"];
-const LEBAR_KOLOM = [19, 21, 16.5, 16.5, 16.5, 16.5, 16.5, 15.5, 20, 32];
+const LEBAR_KOLOM = [19, 21, 16, 16, 16, 16, 16, 15, 15, 15, 25];
 const MARGIN = 10;
 const LEBAR_KONTEN = 190;
 const TABEL_Y = 74;
@@ -150,7 +151,7 @@ export function buatPdfLaporan(data: LaporanPdfData): jsPDF {
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8.5);
   teks(doc, WARNA.mutedOnDark);
-  doc.text("Catatan harian sholat, puasa, dan tilawah", 16, 29.6);
+  doc.text("Catatan harian sholat, puasa, tarawih, dan tilawah", 16, 29.6);
 
   garis(doc, [34, 97, 74]);
   doc.setLineWidth(0.2);
@@ -215,6 +216,7 @@ export function buatPdfLaporan(data: LaporanPdfData): jsPDF {
     "Tanggal",
     ...KOLOM_SHOLAT,
     "Puasa",
+    "Tarawih",
     "Kondisi",
     "Tilawah",
   ];
@@ -259,6 +261,9 @@ export function buatPdfLaporan(data: LaporanPdfData): jsPDF {
     gambarCentang(doc, x + LEBAR_KOLOM[7] / 2, tengahY, baris.puasa);
     x += LEBAR_KOLOM[7];
 
+    gambarCentang(doc, x + LEBAR_KOLOM[8] / 2, tengahY, baris.tarawih);
+    x += LEBAR_KOLOM[8];
+
     const labelKondisi =
       baris.kondisi === "haid"
         ? "Haid"
@@ -268,17 +273,17 @@ export function buatPdfLaporan(data: LaporanPdfData): jsPDF {
     doc.setFont("helvetica", baris.kondisi ? "bold" : "normal");
     doc.setFontSize(6.5);
     teks(doc, baris.kondisi ? WARNA.ink : WARNA.dash);
-    doc.text(labelKondisi, x + LEBAR_KOLOM[8] / 2, baseline, {
+    doc.text(labelKondisi, x + LEBAR_KOLOM[9] / 2, baseline, {
       align: "center",
     });
-    x += LEBAR_KOLOM[8];
+    x += LEBAR_KOLOM[9];
 
     doc.setFont("helvetica", "normal");
     doc.setFontSize(6.8);
     teks(doc, baris.tilawah === null ? WARNA.dash : WARNA.ink);
     doc.text(
       baris.tilawah === null ? "-" : String(baris.tilawah),
-      x + LEBAR_KOLOM[9] / 2,
+      x + LEBAR_KOLOM[10] / 2,
       baseline,
       { align: "center" }
     );
