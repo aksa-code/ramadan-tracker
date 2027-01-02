@@ -13,11 +13,6 @@ export async function POST(req: Request) {
   try {
     rawBody = await req.text();
   } catch {
-    await catatAktivitas({
-      jenis: "webhook",
-      sukses: false,
-      detail: "body tidak terbaca",
-    });
     return NextResponse.json({ ok: false }, { status: 400 });
   }
 
@@ -30,11 +25,6 @@ export async function POST(req: Request) {
     signatureHeader: signature,
   });
   if (!valid) {
-    await catatAktivitas({
-      jenis: "webhook",
-      sukses: false,
-      detail: "signature tidak valid",
-    });
     return NextResponse.json({ ok: false }, { status: 401 });
   }
 

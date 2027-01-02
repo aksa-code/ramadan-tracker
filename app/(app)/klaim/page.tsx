@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import KeteranganPremium from "@/components/keterangan-premium";
 import SignOutButton from "@/components/sign-out-button";
+import TautanLegal from "@/components/tautan-legal";
 import { isAdminEmail } from "@/lib/admin";
 import { createClient } from "@/lib/supabase/server";
 import KlaimForm from "./klaim-form";
@@ -134,6 +135,8 @@ export default async function KlaimPage() {
             Kirim testimoni atau saran
           </Link>
         </div>
+
+        <TautanLegal className="justify-center pb-2" />
       </div>
     </div>
   );

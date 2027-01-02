@@ -9,11 +9,43 @@ export type InputLog = {
   detail?: string | null;
 };
 
+export function ipDariHeader(h: Headers): string | null {
+  const forwarded = h.get("x-forwarded-for")?.split(",")[0]?.trim();
+  return forwarded || h.get("x-real-ip") || null;
+}
+
+export async function hitungAktivitas(opsi: {
+  jenis: InputLog["jenis"] | InputLog["jenis"][];
+  ip: string;
+  menit: number;
+  sukses?: boolean;
+}): Promise<number> {
+  try {
+    let kueri = createAdminClient()
+      .from("security_logs")
+      .select("id", { count: "exact", head: true })
+      .eq("ip", opsi.ip.slice(0, 100))
+      .gte(
+        "created_at",
+        new Date(Date.now() - opsi.menit * 60_000).toISOString()
+      );
+    kueri = Array.isArray(opsi.jenis)
+      ? kueri.in("jenis", opsi.jenis)
+      : kueri.eq("jenis", opsi.jenis);
+    if (typeof opsi.sukses === "boolean") {
+      kueri = kueri.eq("sukses", opsi.sukses);
+    }
+    const { count, error } = await kueri;
+    return error ? 0 : count ?? 0;
+  } catch {
+    return 0;
+  }
+}
+
 export async function catatAktivitas(input: InputLog) {
   try {
     const h = await headers();
-    const forwarded = h.get("x-forwarded-for")?.split(",")[0]?.trim();
-    const ip = forwarded || h.get("x-real-ip") || null;
+    const ip = ipDariHeader(h);
     const userAgent = h.get("user-agent");
     const supabase = createAdminClient();
 

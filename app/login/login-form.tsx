@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import KolomSandi from "@/components/kolom-sandi";
 import Logo from "@/components/logo";
+import TautanLegal from "@/components/tautan-legal";
 import type { JenisKelamin } from "@/lib/ibadah";
 import { createClient } from "@/lib/supabase/client";
 
@@ -12,6 +13,7 @@ type Status = "idle" | "loading" | "reset-terkirim" | "error";
 
 const POLA_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const SANDI_MIN = 6;
+const LUPA_SANDI_AKTIF = process.env.NEXT_PUBLIC_LUPA_SANDI === "1";
 
 async function catatLogin(email: string, sukses: boolean) {
   try {
@@ -442,7 +444,7 @@ export default function LoginForm({ galatTautanAwal }: { galatTautanAwal: boolea
                             ? `Minimal ${SANDI_MIN} karakter.`
                             : "Kata sandi akunmu."}
                         </p>
-                        {mode === "masuk" && (
+                        {mode === "masuk" && LUPA_SANDI_AKTIF && (
                           <div className="mt-1 flex justify-end">
                             <button
                               type="button"
@@ -520,6 +522,8 @@ export default function LoginForm({ galatTautanAwal }: { galatTautanAwal: boolea
                 Catat sholat, tarawih, puasa, dan tilawah tanpa biaya.
               </p>
             </section>
+
+            <TautanLegal className="mt-4 justify-center" />
           </div>
         </div>
       </div>

@@ -1,5 +1,6 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import {
   cocokSandiAdmin,
@@ -7,9 +8,16 @@ import {
   sandiAdminTerpasang,
   setSesiAdmin,
 } from "@/lib/admin";
-import { catatAktivitas } from "@/lib/audit";
+import {
+  catatAktivitas,
+  hitungAktivitas,
+  ipDariHeader,
+} from "@/lib/audit";
 
 export type HasilLoginAdmin = { ok: true } | { ok: false; pesan: string };
+
+const BATAS_GAGAL = 10;
+const JENDELA_MENIT = 15;
 
 export async function masukAdmin(
   _sebelumnya: HasilLoginAdmin | null,
@@ -20,6 +28,22 @@ export async function masukAdmin(
 
   if (!sandiAdminTerpasang()) {
     return { ok: false, pesan: "ADMIN_PASSWORD belum diatur di server." };
+  }
+
+  const ip = ipDariHeader(await headers());
+  if (
+    ip &&
+    (await hitungAktivitas({
+      jenis: "admin",
+      ip,
+      menit: JENDELA_MENIT,
+      sukses: false,
+    })) >= BATAS_GAGAL
+  ) {
+    return {
+      ok: false,
+      pesan: "Terlalu banyak percobaan. Coba lagi beberapa menit lagi.",
+    };
   }
 
   if (!isAdminEmail(email) || !cocokSandiAdmin(sandi)) {
