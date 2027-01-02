@@ -7,6 +7,16 @@ export default function SignOutButton() {
   const router = useRouter();
 
   async function keluar() {
+    try {
+      await fetch("/api/aktivitas", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jenis: "logout", sukses: true }),
+        keepalive: true,
+      });
+    } catch {
+      // Gagal mencatat log tidak boleh menahan pengguna dari keluar.
+    }
     await createClient().auth.signOut();
     router.replace("/login");
     router.refresh();

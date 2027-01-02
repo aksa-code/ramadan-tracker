@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { catatAktivitas } from "@/lib/audit";
 import { parseLynkPayload, verifyLynkSignature } from "@/lib/lynk";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -12,6 +13,11 @@ export async function POST(req: Request) {
   try {
     rawBody = await req.text();
   } catch {
+    await catatAktivitas({
+      jenis: "webhook",
+      sukses: false,
+      detail: "body tidak terbaca",
+    });
     return NextResponse.json({ ok: false }, { status: 400 });
   }
 
@@ -24,6 +30,11 @@ export async function POST(req: Request) {
     signatureHeader: signature,
   });
   if (!valid) {
+    await catatAktivitas({
+      jenis: "webhook",
+      sukses: false,
+      detail: "signature tidak valid",
+    });
     return NextResponse.json({ ok: false }, { status: 401 });
   }
 
@@ -31,11 +42,21 @@ export async function POST(req: Request) {
   try {
     raw = JSON.parse(rawBody);
   } catch {
+    await catatAktivitas({
+      jenis: "webhook",
+      sukses: false,
+      detail: "payload bukan JSON",
+    });
     return NextResponse.json({ ok: false }, { status: 400 });
   }
 
   const parsed = parseLynkPayload(raw);
   if (!parsed.ok) {
+    await catatAktivitas({
+      jenis: "webhook",
+      sukses: false,
+      detail: "payload tidak sesuai",
+    });
     return NextResponse.json({ ok: false }, { status: 400 });
   }
 

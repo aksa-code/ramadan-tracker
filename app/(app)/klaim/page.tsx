@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import KeteranganPremium from "@/components/keterangan-premium";
 import SignOutButton from "@/components/sign-out-button";
+import { isAdminEmail } from "@/lib/admin";
 import { createClient } from "@/lib/supabase/server";
 import KlaimForm from "./klaim-form";
 
@@ -29,6 +30,7 @@ export default async function KlaimPage() {
   if (error) throw new Error("Gagal memuat status akses.");
 
   const premium = Boolean(profil?.is_premium);
+  const admin = isAdminEmail(user.email);
   const lynkUrl = process.env.NEXT_PUBLIC_LYNK_URL?.trim();
 
   return (
@@ -74,8 +76,16 @@ export default async function KlaimPage() {
               {premium ? "Premium" : "Gratis"}
             </span>
           </div>
-          <div className="mt-4">
+          <div className="mt-4 space-y-2">
             <SignOutButton />
+            {admin && (
+              <Link
+                href="/admin"
+                className="tekan inline-flex min-h-11 w-full items-center justify-center rounded-row border border-line bg-card px-4 text-[15px] font-semibold text-primary hover:bg-bg"
+              >
+                Buka panel admin
+              </Link>
+            )}
           </div>
         </section>
 

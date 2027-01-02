@@ -13,6 +13,19 @@ type Status = "idle" | "loading" | "reset-terkirim" | "error";
 const POLA_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const SANDI_MIN = 6;
 
+async function catatLogin(email: string, sukses: boolean) {
+  try {
+    await fetch("/api/aktivitas", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jenis: "login", email, sukses }),
+      keepalive: true,
+    });
+  } catch {
+    // Gagal mencatat log tidak boleh menghalangi login.
+  }
+}
+
 function lengkapiEmail(nilai: string) {
   const bersih = nilai.trim();
   if (!bersih || bersih.includes("@")) return bersih;
@@ -142,10 +155,12 @@ export default function LoginForm({ galatTautanAwal }: { galatTautanAwal: boolea
         password: sandi,
       });
       if (error) {
+        void catatLogin(emailBersih, false);
         setPesanError(pesanGagal(error, "Gagal masuk. Coba lagi."));
         setStatus("error");
         return;
       }
+      await catatLogin(emailBersih, true);
       router.replace("/hari-ini");
       router.refresh();
       return;
@@ -166,6 +181,7 @@ export default function LoginForm({ galatTautanAwal }: { galatTautanAwal: boolea
         return;
       }
       if (data.session) {
+        await catatLogin(emailBersih, true);
         router.replace("/hari-ini");
         router.refresh();
         return;

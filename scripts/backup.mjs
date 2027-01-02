@@ -15,6 +15,7 @@ const TABLES = [
   "purchases",
   "user_settings",
   "feedback",
+  "security_logs",
 ];
 const PAGE_SIZE = 1000;
 
